@@ -1,0 +1,48 @@
+// Справжній APK в емуляторі: будильник, показ поверх блокування, відмітка, тиша після неї, перезапуск телефона.
+const { execSync } = require('child_process');
+const sh = c => { try { return execSync('adb shell ' + JSON.stringify(c), { encoding: 'utf8', timeout: 60000 }) } catch (e) { return String(e.stdout || '') + String(e.message) } };
+const wait = ms => new Promise(r => setTimeout(r, ms)), PK = 'io.github.bispalov.myday';
+let bad = 0; const log = (ok, n, v) => { console.log((ok ? ' OK ' : ' FAIL ') + n + ' ' + (v === undefined ? '' : JSON.stringify(v))); if (!ok) bad++ };
+let ws, id = 0; const wq = new Map();
+async function connect() {
+  for (let t = 0; t < 30; t++) { try {
+    const pid = sh('pidof ' + PK).trim(); execSync('adb forward tcp:9222 localabstract:webview_devtools_remote_' + pid);
+    const l = await (await fetch('http://localhost:9222/json')).json(), p = l.find(x => x.type === 'page'); if (!p) throw 0;
+    ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, n) => { ws.onopen = r; ws.onerror = n });
+    ws.onmessage = m => { const j = JSON.parse(m.data); if (wq.has(j.id)) { wq.get(j.id)(j.result); wq.delete(j.id) } }; return } catch (_) { await wait(2000) } }
+  throw new Error('WebView недоступний');
+}
+const ev = s => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 20000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true } })) });
+const top = () => sh('dumpsys activity activities | grep -i topResumedActivity'), locked = () => /mKeyguardShowing=true|isStatusBarKeyguard=true|KeyguardShowing=true/i.test(sh('dumpsys window | grep -i keyguard')), awake = () => /mWakefulness=Awake/.test(sh('dumpsys power | grep mWakefulness'));
+// Прийом через stepMin хвилин від «зараз» за годинником емулятора
+const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};Object.assign(set,{lang:'uk',ready:true,pillsOn:true,rep:3,al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},slots:[{id:'m',tm:pad(n.getHours())+':'+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],since:0}]});save();saveLog();go('main');return set.slots[0].tm+' '+new Date()})()`;
+(async () => {
+  await connect(); log(await ev('!!window.NATIVE&&S.main&&scr==="main"'), 'app started');
+  log(true, 'checks', await ev('NATIVE.plugin.checks()'));
+  log((await ev('NATIVE.plugin.getInfo()')).versionCode >= 1, 'version');
+  // 1) застосунок згорнуто, екран заблоковано
+  sh('locksettings set-disabled false'); log(true, 'slot', await ev(setup(2)));
+  const al = sh('dumpsys alarm | grep -A3 ' + PK + ' | head -20'); log(/ALARM|RTC_WAKEUP/.test(al), 'alarm is set');
+  sh('input keyevent 3'); await wait(1500); sh('input keyevent 26'); await wait(3000); log(!awake(), 'screen off'); ws.close();
+  let rang = false; for (let i = 0; i < 75 && !rang; i++) { await wait(2000); rang = /AlertService/.test(sh('dumpsys activity services ' + PK)) }
+  log(rang, 'alert service rings'); await wait(6000);
+  log(awake(), 'screen woke up'); log(new RegExp(PK).test(top()), 'app is on top', top().trim().slice(0, 160)); log(true, 'keyguard', locked());
+  log(/USAGE_ALARM/.test(sh('dumpsys audio | grep -i "state:started"')), 'plays as alarm', sh('dumpsys audio | grep -i "state:started"').trim().slice(0, 200));
+  execSync('adb exec-out screencap -p > e2e-lock.png');
+  await connect(); log(await ev('scr') === 'rem', 'reminder screen', await ev('scr+" "+document.querySelector("#main").innerText.slice(0,80)')); log(await ev('document.visibilityState') === 'visible', 'visible over lock');
+  // 2) відмітка: тиша, сповіщення зникло, наступний сигнал — завтра
+  const box = await ev('(()=>{const r=document.querySelector("#taken").getBoundingClientRect(),d=devicePixelRatio;return[(r.x+r.width/2)*d,(r.y+r.height/2)*d]})()');
+  const off = await ev('[window.screenY||0,outerHeight,innerHeight]'); log(true, 'tap at', [box, off]);
+  await ev('document.querySelector("#taken").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));document.querySelector("#taken").click()'); await wait(2000);
+  log(await ev('scr') === 'done', 'marked'); log(!/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'service stopped');
+  log(!/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification removed');
+  // 3) перезапуск процесу: будильник живе без застосунку
+  log(true, 'slot 2', await ev(setup(2))); ws.close(); sh('input keyevent 3'); await wait(1000); sh('am kill ' + PK); await wait(1000); log(!sh('pidof ' + PK).trim(), 'process killed');
+  rang = false; for (let i = 0; i < 75 && !rang; i++) { await wait(2000); rang = /AlertService/.test(sh('dumpsys activity services ' + PK)) } log(rang, 'rings after process death');
+  await wait(3000); log(/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification shown');
+  sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect(); log(await ev('scr') === 'rem', 'opens on the reminder', await ev('scr'));
+  // 4) відкласти: сигнал замовк
+  await ev('[...document.querySelectorAll("#main button")].find(b=>/⏰/.test(b.textContent)).click()'); await wait(1500); log(await ev('scr') === 'main' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'snooze silences');
+  log(!/FATAL EXCEPTION/.test(execSync('adb logcat -d', { encoding: 'utf8', maxBuffer: 1e9 })), 'no crashes');
+  console.log('DONE bad=' + bad); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FATAL', e.message); process.exit(1) });

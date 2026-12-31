@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Мій день</string>
+    <string name="title_activity_main">Мій день</string>
+    <string name="package_name">io.github.bispalov.myday</string>
+    <string name="custom_url_scheme">io.github.bispalov.myday</string>
+</resources>
