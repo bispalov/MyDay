@@ -82,7 +82,7 @@ public class DayWidget extends AppWidgetProvider {
         v.removeAllViews(R.id.w_list);
         // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
         float z = Math.max(1f, Math.min(1.3f, cf.fontScale));
-        int land = cf.orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
+        String land = cf.orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
         int hgt = o == null ? 0 : o.getInt(land, 0);
         if (hgt <= 0) hgt = 130;
         boolean tall = hgt >= 124 * z;
