@@ -59,6 +59,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   await ev('go("s_d");backupSave(false)'); await wait(1500); const bk = sh('cat /sdcard/Download/myday-backup-*.json'); let okB = false; try { okB = JSON.parse(bk).app === 'myday' } catch (_) { }
   log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
   // 5б) фото прийому: «Зняти» — камера, «Вибрати» — готові знімки
+  ws.close(); sh('svc power stayon true'); sh('input keyevent 224'); await wait(1000); sh('wm dismiss-keyguard'); await wait(1500); sh('am start -n ' + PK + '/.MainActivity'); await wait(4000); await connect(); log(awake() && new RegExp(PK).test(top()), 'unlocked, app on top', [awake(), locked(), top().trim().slice(0, 120)]);
   for (const [n, re] of [[0, /camera/i], [1, /documentsui|photopicker|photos|gallery|media/i]]) {
     await ev('set.src="photo";set.lang="uk";go("s_p")'); await wait(500); ev('document.querySelectorAll("[data-ph] .row button")[' + n + '].click()', true).catch(() => {});
     let a = ''; for (let i = 0; i < 12 && !re.test(a); i++) { await wait(1500); a = top() } log(re.test(a), n ? 'choose opens pictures' : 'take opens the camera', a.trim().slice(0, 160));
