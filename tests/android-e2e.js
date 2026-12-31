@@ -60,9 +60,10 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
   // 6) великий системний шрифт: слова не рвуться по літерах, кнопки не роздуваються
   for (const z of ['1.3', '2.0']) { ws.close(); sh('settings put system font_scale ' + z); sh('am force-stop ' + PK); await wait(1000); sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect();
+    for (let i = 0; i < 20 && !(await ev('innerWidth')); i++) await wait(1000);
     const bad = await ev(`(()=>{const p=document.createElement('p');p.style.fontSize='100px';document.body.append(p);const o=['zoom '+getComputedStyle(p).fontSize+' ts '+getComputedStyle(document.documentElement).getPropertyValue('--ts')+' w '+innerWidth];p.remove();let n=0;
       const chk=s=>{document.querySelectorAll('#main button,#bar button,header h1').forEach(e=>{if(!e.offsetParent)return;const r=e.getBoundingClientRect(),w=document.createTreeWalker(e,4);let cut=0;while(w.nextNode())if(broken(w.currentNode))cut=1;if(cut||e.classList.contains('sel')&&r.height>150||r.right>innerWidth+1){n++;o.push(s+': '+e.textContent.slice(0,24)+' h'+Math.round(r.height)+' f'+getComputedStyle(e).fontSize)}})};
-      set.lang='ru';go('set');go('wiz');for(let i=0;i<6;i++){WZ.n=i;render();chk('wiz'+i)}WZ=null;['main','pills','day','mark','s_l','s_p','s_a','s_e','s_v','set'].forEach(s=>{go(s);chk(s)});go('list',{id:'out'});chk('list');go('set');go('wiz');WZ.n=2;render();return[n].concat(o.slice(0,14))})()`);
+      set.lang='ru';set.pillsOn=true;go('set');go('wiz');for(let i=0;i<6;i++){WZ.n=i;render();chk('wiz'+i)}WZ=null;['main','pills','day','mark','s_l','s_p','s_a','s_e','s_v','set'].forEach(s=>{go(s);chk(s)});go('list',{id:'out'});chk('list');go('set');go('wiz');WZ.n=2;render();return[n].concat(o.slice(0,14))})()`);
     log(!bad[0], 'font scale ' + z, bad); await wait(800); execSync('adb exec-out screencap -p > e2e-font' + z + '.png') }
   sh('settings put system font_scale 1.0');
   log(!/FATAL EXCEPTION/.test(execSync('adb logcat -d', { encoding: 'utf8', maxBuffer: 1e9 })), 'no crashes');

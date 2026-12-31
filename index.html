@@ -131,7 +131,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=4,GH='bispalov/MyDay';
+const APP_VERSION=5,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -476,7 +476,7 @@ S.wiz=m=>{WZ=WZ||{n:0,pills:!set.ready||set.pillsOn};const t=L(),w=t.wz,n=WZ.n,l
 function pillsStart(on,next){const t=L(),first=!set.pillsOn;if(first)set.slots.forEach(s=>s.since=Date.now());set.pillsOn=on&&set.slots.some(s=>s.days.some(Boolean));set.ready=true;save();snap();if(set.pillsOn&&first)toast(t.schedOn);
   if(first&&set.pillsOn&&window.NATIVE){go('s_c');NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}else go(next)}
 function pillForm(m){const t=L();m.append(h('p','note',t.src),seg(Object.entries(t.srcK),set.src,v=>{set.src=v;save()}),h('p','note',t.gridN));
-  const A=sorted(),g=h('div','grid');g.style.gridTemplateColumns='32px repeat('+A.length+',minmax(0,1fr))';g.append(h('div'));
+  const A=sorted(),g=h('div','grid');g.style.gridTemplateColumns='calc(33px*var(--ts,1)) repeat('+A.length+',minmax(0,1fr))';g.append(h('div'));
   A.forEach(s=>g.append(B('',sName(s)+' '+tmS(s.tm)+' ✏️',()=>go('slot',{id:s.id}))));
   [1,2,3,4,5,6,0].forEach(w=>{g.append(h('div','',t.wdS[w]));A.forEach(s=>{const on=!!s.days[w],b=B(on?'on':'',on?'✓':'–',()=>{s.days[w]=on?0:1;if(!on&&set.pillsOn)s.since=Date.now();save();snap();render()},t.wd[w]+', '+sName(s));b.setAttribute('aria-pressed',on);b.style.fontSize='22px';g.append(b)})});m.append(g);
   if(set.slots.length<6)m.append(B('','➕ '+t.addSlot,()=>go('slot',{})));
@@ -669,12 +669,13 @@ function updOffer(){const t=L(),s=h('p','ct'),P=NATIVE.plugin;const nt=h('p','no
   const b=B('big go','⬇️ '+t.upd_go,()=>{if(!b.onclick)run()});b.id='updGo';modal(h('h2','ttl','🔄 '+t.upd_t),h('p','ct',f(t.upd_new,{n:UPD.n,me:UPD.me})),nt,s,b,B('quiet',t.upd_later,closeModal))}
 
 /* ======================= Запуск и часы ======================= */
-function applyView(){const r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)').matches;r.lang=set.lang;r.dataset.theme=set.theme==='auto'?(q?'light':'dark'):set.theme;r.style.setProperty('--ts',{m:1,l:1.15,xl:1.3}[set.txt]||1);document.title=L().app;document.querySelector('meta[name=theme-color]').content=r.dataset.theme==='light'?'#EEF2F5':'#12181F'}
+function applyView(){const r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)').matches;r.lang=set.lang;r.dataset.theme=set.theme==='auto'?(q?'light':'dark'):set.theme;r.style.setProperty('--ts',Math.min(1.7,({m:1,l:1.15,xl:1.3}[set.txt]||1)*(window.NATIVE?NATIVE.fontScale:1)));document.title=L().app;document.querySelector('meta[name=theme-color]').content=r.dataset.theme==='light'?'#EEF2F5':'#12181F'}
 function render(){const m=$('#main'),y=m.scrollTop,s=scr;m.replaceChildren();S[scr](m);if(s!==scr)return;bar();fitWords();m.scrollTop=y}
 // Слово не должно рваться посередине (DESIGN.md): на узком экране уменьшаем шрифт только там, где оно не входит
 function broken(n){const r=document.createRange(),x=n.data,re=/[\p{L}\d:]{2,}[.,!?;]*/gu;let m;while(m=re.exec(x)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const q=r.getClientRects();if(q.length>1&&q[q.length-1].top>q[0].top+2)return true}return false}
-function fitWords(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(w.currentNode.data.trim()&&w.currentNode.parentElement.offsetParent)a.push(w.currentNode);
-  a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<24&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=z-1+'px'}})}
+// fz — во сколько раз сам браузер увеличивает текст: без поправки «уменьшенный» шрифт на деле рос бы с каждым шагом
+function fitWords(){const pr=h('i');pr.style.cssText='position:absolute;font-size:100px';document.body.append(pr);const fz=parseFloat(getComputedStyle(pr).fontSize)/100||1;pr.remove();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(w.currentNode.data.trim()&&w.currentNode.parentElement.offsetParent)a.push(w.currentNode);
+  a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<60&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=(z-1)/fz+'px'}})}
 let sig='',rung=LS.get('rung',''),evRung=LS.get('evRung',{});
 function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
   const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join();

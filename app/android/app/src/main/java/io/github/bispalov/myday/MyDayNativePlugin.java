@@ -15,6 +15,8 @@ import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
@@ -55,7 +57,21 @@ public class MyDayNativePlugin extends Plugin {
         if (live != null) live.notifyListeners("alarm", new JSObject());
     }
 
-    @Override public void load() { live = this; AlertService.channels(getContext()); Reminders.schedule(getContext()); }
+    private void font() {
+        WebView w = getBridge().getWebView();
+        w.getSettings().setTextZoom(100);
+        w.addJavascriptInterface(new Sys(getActivity().getResources().getConfiguration().fontScale), "MyDaySys");
+    }
+
+    /** Розмір шрифту телефона для native.js. */
+    public static class Sys {
+        private final float scale;
+        Sys(float s) { scale = s; }
+        @JavascriptInterface public float fontScale() { return scale; }
+    }
+
+    // load() викликається до завантаження сторінки, тож MyDaySys доступний їй одразу
+    @Override public void load() { live = this; font(); AlertService.channels(getContext()); Reminders.schedule(getContext()); }
 
     @Override protected void handleOnDestroy() { if (live == this) live = null; }
 

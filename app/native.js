@@ -5,7 +5,9 @@
   const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   const reg = n => (C.registerPlugin ? C.registerPlugin(n) : C.Plugins[n]);
   const TTS = reg('TextToSpeech');
-  window.NATIVE = { plugin: reg('MyDayNative'), tts: TTS };
+  // Розмір шрифту з налаштувань телефона. Сам WebView текст не збільшує (setTextZoom 100) — це робить застосунок через --ts, разом із розміткою
+  let fs = 1; try { fs = Math.max(1, Number(MyDaySys.fontScale()) || 1) } catch (_) {}
+  window.NATIVE = { plugin: reg('MyDayNative'), tts: TTS, fontScale: fs };
 
   // ---- голос ----
   let queue = [], busy = false, gen = 0;
