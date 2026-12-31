@@ -4,7 +4,7 @@ const ROOT=process.env.WWW||path.join(__dirname,'..'),OUT=process.env.OUT||path.
 const MT={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.mp3':'audio/mpeg'};
 const srv=http.createServer((q,s)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(p.endsWith('/'))p+='index.html';fs.readFile(p,(e,d)=>{s.writeHead(e?404:200,{'Content-Type':MT[path.extname(p)]||'application/octet-stream'});s.end(d)})});
 let fails=0;const ok=(c,m)=>{console.log((c?'✔ ':'✘ ')+m);if(!c)fails++};
-const SET={lang:'ru',ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'d',tm:'14:00',days:[0,0,1,0,1,0,1]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],
+const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'d',tm:'14:00',days:[0,0,1,0,1,0,1]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],
   evs:[{id:'a',i:'🍲',t:'Обед',tm:'13:00',days:[1,1,1,1,1,1,1]}],kin:[{n:'Сын',p:'+380000000000'}],missNote:'Записка'};
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const U='http://localhost:'+srv.address().port+'/index.html',b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
@@ -14,8 +14,10 @@ const SET={lang:'ru',ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00',days:[1,1
     await p.clock.install({time:new Date(time)});await p.addInitScript(([s,o])=>{if(localStorage.getItem('t'))return;localStorage.setItem('t','1');if(s)localStorage.setItem('md.set',JSON.stringify(s));for(const k in o)localStorage.setItem('md.'+k,JSON.stringify(o[k]))},[set,store]);await p.goto(U);await p.clock.runFor(300);return p}
   const tx=p=>p.innerText('#main'),scr=p=>p.evaluate(()=>scr),D='2026-12-31T',tap=async(p,s)=>{await p.locator('button',{hasText:s}).first().click();await p.clock.runFor(100)};
   const M=(h,m=0)=>+new Date(2026,11,31,h,m);const TZ='+02:00';
-  let p=await open(D+'10:20:00'+TZ,SET,{log:{'2026-12-31':{m:{s:'ok',at:+new Date(D+'08:15:00'+TZ)}}}});
-  let x=await tx(p);ok(/Четверг/.test(x)&&/31 декабря/.test(x)&&/Выпито в 8:15/.test(x)&&/не нужны/.test(x)&&/Обед в 13:00/.test(x)&&/Дневные таблетки в 14:00/.test(x),'главный: день, выпито, дальше');await p.screenshot({path:OUT+'/main.png'});
+  // Части независимы и идут одновременно
+  const main=async()=>{let p,x;
+  p=await open(D+'10:20:00'+TZ,SET,{log:{'2026-12-31':{m:{s:'ok',at:+new Date(D+'08:15:00'+TZ)}}}});
+  x=await tx(p);ok(/Четверг/.test(x)&&/31 декабря/.test(x)&&/Выпито в 8:15/.test(x)&&/не нужны/.test(x)&&/Обед в 13:00/.test(x)&&/Дневные таблетки в 14:00/.test(x),'главный: день, выпито, дальше');await p.screenshot({path:OUT+'/main.png'});
   await tap(p,'Выпито');x=await tx(p);ok(/уже выпиты в 8:15/.test(x)&&/Второй раз пить нельзя/.test(x)&&!/Таблетки выпиты/.test(x),'повторный приём: «уже выпиты», кнопки отметки нет');await p.screenshot({path:OUT+'/pills.png'});
   // напоминание открывается само
   await p.evaluate(()=>go('main'));await p.clock.runFor(3.7*3600e3);ok(await scr(p)==='rem'&&/Пора принять дневные/.test(await tx(p))&&/Четверг, День/.test(await tx(p)),'14:00: экран напоминания сам');await p.screenshot({path:OUT+'/rem.png'});
@@ -42,23 +44,73 @@ const SET={lang:'ru',ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00',days:[1,1
   // раньше времени, полночь, «потом»
   p=await open(D+'07:30:00'+TZ,SET);await tap(p,'Утренние таблетки');ok(await scr(p)==='rem'&&/Скоро/.test(await tx(p)),'за час до приёма можно отметить');await p.click('#taken');await p.clock.runFor(45*60e3);ok(await scr(p)==='done','после ранней отметки не напоминает');await p.context().close();
   p=await open(D+'23:55:00'+TZ,{...SET,slots:[{id:'n',tm:'23:50',days:[1,1,1,1,1,1,1]}]});await p.clock.runFor(10*60e3);ok(await scr(p)==='rem'&&/Четверг/.test(await tx(p)),'приём у полуночи: после 0:00 всё ещё за четверг');await p.click('#taken');ok(await p.evaluate(()=>mark('2026-12-31','n').s)==='ok','отметка записана на вчера');await p.context().close();
-  // первый запуск: до настройки ничего не выдумывает; прошедшие сегодня приёмы не спрашивает
-  p=await open(D+'15:00:00'+TZ,null);x=await tx(p);ok(/настройте таблетки/.test(x)&&!/Утренние/.test(x),'до настройки про таблетки молчит');await tap(p,'настройте');await p.screenshot({path:OUT+'/setup.png'});await tap(p,'Настроить таблетки');await p.screenshot({path:OUT+'/schedule.png'});await p.click('#pDone');await p.evaluate(()=>go('main'));x=await tx(p);ok(!/Не отмечено/.test(x)&&/Вечерние таблетки в 20:00/.test(x),'в день настройки не спрашивает про уже прошедшее');await p.context().close();
+  };
+  const first=async()=>{let p,x;
+  // первый запуск: настройка по шагам
+  p=await open(D+'15:00:00'+TZ,null);const next=async()=>{await p.click('#wNext');await p.clock.runFor(50)},wh=()=>p.innerText('#main h2');
+  ok(await scr(p)==='wiz'&&/Шаг 1 из 6/.test(await tx(p)),'первый запуск открывает настройку');await tap(p,'English');ok(/Step 1 of 6/.test(await tx(p)),'язык меняется сразу');await tap(p,'Русский');await p.screenshot({path:OUT+'/wiz1.png'});
+  await next();await tap(p,'Крупный');ok(await p.evaluate(()=>set.txt)==='l','вид');await tap(p,'Обычный');await p.screenshot({path:OUT+'/wiz2.png'});await next();ok(/Таблетки/.test(await wh()),'шаг «Таблетки»');await p.screenshot({path:OUT+'/wiz3.png'});
+  await tap(p,'Утро 8:00');await p.fill('#sTm','09:15');await tap(p,'Сохранить');ok(await scr(p)==='wiz'&&/9:15/.test(await tx(p)),'правка времени возвращает в настройку');
+  await p.locator('button[aria-label="вторник, День"]').click();await next();ok(/Как напоминать/.test(await wh()),'шаг «Как напоминать»');await p.click('#tryB');ok(await scr(p)==='rem','проба из настройки');await p.click('#taken');ok(await scr(p)==='wiz'&&/Шаг 4/.test(await tx(p)),'после пробы — на том же шаге');await p.evaluate(()=>appBack());ok(/Шаг 3/.test(await tx(p)),'«Назад» — на шаг назад');await next();await next();
+  await p.fill('#wN','Сын');await p.fill('#wP','+380000000000');await next();x=await tx(p);ok(/Утро 9:15/.test(x)&&/День 14:00\s+Вт/.test(x)&&/Сын/.test(x),'итог');await p.screenshot({path:OUT+'/wiz6.png'});ok(await p.evaluate(()=>!set.pillsOn),'до «Готово» напоминания выключены');
+  await next();x=await tx(p);ok(await scr(p)==='main'&&!/Не отмечено/.test(x)&&/Вечерние таблетки в 20:00/.test(x)&&!/настройте/.test(x),'в день настройки не спрашивает про уже прошедшее');
+  await p.reload();await p.clock.runFor(300);ok(await scr(p)==='main','второй раз сама не открывается');
+  // повтор из ⚙️ ничего не стирает
+  const s0=await p.evaluate(()=>{setMark('2026-12-31','e','ok');return JSON.stringify([set.slots,set.kin,set.pillsOn,log])});await p.evaluate(()=>go('set'));await tap(p,'Настройка по шагам');for(let i=0;i<6;i++)await next();ok(await scr(p)==='main'&&s0===await p.evaluate(()=>JSON.stringify([set.slots,set.kin,set.pillsOn,log])),'повтор настройки сохраняет расписание и отметки');await p.context().close();
+  p=await open(D+'15:00:00'+TZ,null);await p.click('#closeW');x=await tx(p);ok(/настройте таблетки/.test(x)&&!/Утренние/.test(x),'настройку закрыли: приложение ничего не выдумывает');await tap(p,'настройте');ok(await scr(p)==='wiz','плитка открывает настройку');await p.context().close();
+
+  };
+  const backup=async()=>{let p,x;
+  // копия данных
+  const PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  p=await open(D+'07:50:00'+TZ,SET);await p.evaluate(async u=>{await DB.set('voice','data:audio/webm;base64,AAAA');await DB.set('ph.m',u);await DB.set('d1',u);set.al.own=1;setMark('2026-12-30','m','ok');dlog['2026-12-30']=[{k:'photo',tm:'10:00',ph:'d1'}];LS.set('day',dlog);save();go('s_d')},PNG);await p.screenshot({path:OUT+'/backup.png'});
+  const load=async(pp,file)=>{const fc=pp.waitForEvent('filechooser');await pp.evaluate(()=>filePick());await(await fc).setFiles(file);await pp.waitForTimeout(150)},apply=async pp=>{await pp.click('#bYes');await pp.waitForTimeout(250);await pp.clock.runFor(100)};
+  const dl=p.waitForEvent('download');await p.click('#bSave');const bf=path.join(OUT,'copy.json');const dw=await dl;await dw.saveAs(bf);const J=JSON.parse(fs.readFileSync(bf,'utf8'));ok(/^myday-backup-2026-12-31-0750\.json$/.test(dw.suggestedFilename())&&J.app==='myday'&&Object.keys(J.files).length===3,'копия сохранена, с фото и голосом');
+  // тот же телефон: отметка, сделанная после копии, не теряется
+  await p.clock.runFor(20*60e3);await p.evaluate(()=>{setMark('2026-12-31','m','ok');set.missNote='x';save();go('s_d')});await load(p,bf);ok(/останутся/.test(await p.innerText('#modal')),'копия узнаёт свой телефон');await p.screenshot({path:OUT+'/restore.png'});await apply(p);
+  ok(await p.evaluate(()=>mark('2026-12-31','m').s==='ok'&&set.missNote==='Записка'&&mark('2026-12-30','m').s==='ok')&&/Выпито/.test(await tx(p)),'свой телефон: отметка «выпито» после копии осталась');
+  const raw=J=>({name:'a.json',mimeType:'application/json',buffer:Buffer.from(typeof J==='string'?J:JSON.stringify(J))});
+  const before=await p.evaluate(()=>JSON.stringify([set,log]));for(const [n,bad] of [['не JSON','hello'],['чужое приложение',{...J,app:'seesay'}],['без расписания',{...J,set:{...J.set,slots:[]}}],['испорченное время',{...J,set:{...J.set,slots:[{id:'m',tm:'99:00',days:[1,1,1,1,1,1,1]}]}}]]){await load(p,raw(bad));ok(await p.evaluate(()=>$('#modal').hidden)&&before===await p.evaluate(()=>JSON.stringify([set,log])),'отказ: '+n)}
+  await p.context().close();
+  // новый телефон в 8:10: приём 8:00 могли уже выпить — только «посмотрите в таблетницу»
+  p=await open(D+'08:10:00'+TZ,null);const fc=p.waitForEvent('filechooser');await tap(p,'Есть копия данных');await(await fc).setFiles(bf);await p.waitForTimeout(150);ok(/заменятся/.test(await p.innerText('#modal')),'чужой телефон: предупреждение о замене');await apply(p);
+  x=await tx(p);ok(await scr(p)==='main'&&/Не отмечено/.test(x)&&!/Пора принять/.test(x),'новый телефон: «не отмечено», а не «пора»');await p.clock.runFor(60e3);ok(await scr(p)==='main','напоминание «пора» само не открылось');
+  ok(await p.evaluate(async()=>await DB.get('ph.m')&&await DB.get('d1')&&/^data:audio/.test(await DB.get('voice'))&&set.al.own===1&&dlog['2026-12-30'].length===1),'фото, голос и записи на месте');
+  await tap(p,'Не отмечено');await tap(p,'Таблетки лежат');ok(await scr(p)==='rem'&&/Можно принять/.test(await tx(p)),'лежат, обычное время не вышло → можно принять');await p.clock.runFor(25*60e3);ok(/Пока не пейте/.test(await tx(p)),'время вышло → «пока не пейте»');
+  await p.evaluate(()=>go('main'));await p.clock.runFor(5.5*3600e3);ok(await scr(p)==='rem'&&/Пора принять дневные/.test(await tx(p)),'следующий приём напоминается как обычно');
+  await load(p,raw({...J,set:{...J.set,missNote:'<img src=x onerror=alert(1)>',kin:'x',evs:[{id:'../',t:'z',tm:'1'}],al:null,fill:null,theme:'zz'},log:{x:1,'2026-12-29':{m:{s:'hack'}}},day:7,files:{'voice':'http://x',zz:'q'}}));await apply(p);ok(await p.evaluate(()=>set.theme==='dark'&&set.kin.length===0&&set.evs.length===0&&set.al.own===0&&!log['2026-12-29'].m),'лишнее и непонятное из файла отброшено');await p.context().close();
+
+  };
+  const tour=async()=>{let p,x;
+  // обучение
+  p=await open(D+'10:20:00'+TZ,{...SET,tour:true},{log:{'2026-12-31':{m:{s:'ok',at:M(8,15)}}}});await p.clock.runFor(1200);ok(/Показать, как здесь/.test(await p.innerText('#tourBox')),'обучение предлагается');await p.screenshot({path:OUT+'/tour0.png'});await tap(p,'Да, показать');await p.clock.runFor(100);
+  ok(/1 \/ 6/.test(await p.innerText('#tourBox')),'шаг 1 из 6');await p.screenshot({path:OUT+'/tour1.png'});await p.mouse.click(200,420);ok(await scr(p)==='main','нажатие мимо окна ничего не делает');for(let i=0;i<4;i++)await p.click('#tNext');await p.clock.runFor(60);await p.screenshot({path:OUT+'/tour5.png'});await p.evaluate(()=>appBack());ok(!(await p.$('#tourBox'))&&await scr(p)==='main','«Назад» закрывает обучение');
+  await p.evaluate(()=>go('day'));await p.clock.runFor(1200);await tap(p,'Не сейчас');await p.evaluate(()=>go('main'));await p.clock.runFor(1500);ok(!(await p.$('#tourBox')),'второй раз не предлагается');
+  await p.evaluate(()=>go('s_t'));await p.screenshot({path:OUT+'/lessons.png'});const les=await p.$$eval('[data-l]',a=>a.map(x=>x.dataset.l));ok(les.length===8&&!les.includes('s_c'),'список уроков на сайте');
+  const lg0=await p.evaluate(()=>JSON.stringify(log));for(const s of les){await p.evaluate(()=>go('s_t'));await p.click(`[data-l=${s}]`);await p.clock.runFor(60);const n=await p.evaluate(()=>TOUR.st.length),tot=await p.evaluate(s=>TOURS[s].length,s),oob=await p.evaluate(async()=>{const o=[];while(TOUR){tourPlace();tourPlace();const r=$('#tourBox').getBoundingClientRect(),e=tq(TOUR.st[TOUR.i][0]).getBoundingClientRect();if(r.top<0||r.bottom>innerHeight+1||r.right>innerWidth||e.bottom<0||e.top>innerHeight)o.push(TOUR.i);$('#tNext').click()}return o});ok(n===tot&&!oob.length,'урок '+s+': '+n+' из '+tot+(oob.length?' вне экрана: '+oob:''))}
+  ok(lg0===await p.evaluate(()=>JSON.stringify(log)),'обучение не меняет отметки');
+  await p.evaluate(()=>{go('main');tourStart('main')});await p.clock.fastForward(3.7*3600e3);await p.clock.runFor(6000);ok(await scr(p)==='rem'&&!(await p.$('#tourBox')),'напоминание закрывает обучение');await p.evaluate(()=>{LS.set('tour',{});go('main')});await p.clock.runFor(1500);ok(!(await p.$('#tourBox')),'пока таблетки не отмечены, обучение не предлагается');await p.context().close();
+  };
+  const hist=async()=>{let p,x;
   // история и её правка
   p=await open(D+'10:00:00'+TZ,SET,{log:{'2026-12-29':{_p:[{id:'m',tm:'08:00'}],m:{s:'empty',at:1}},'2026-12-30':{_p:[{id:'m',tm:'08:00'}]}}});await p.evaluate(()=>go('s_h'));x=await tx(p);ok(/▢ пусто/.test(x)&&/\?/.test(x),'история: пусто и неизвестно');await p.locator('.grid button').nth(2).click();await tap(p,'Выпито');ok(await p.evaluate(()=>Object.keys(log).length>=3),'правка истории');await p.screenshot({path:OUT+'/history.png'});
   // проба, голос близкого
   await p.evaluate(()=>go('s_a'));await p.screenshot({path:OUT+'/alerts.png'});await tap(p,'Попробовать');const n0=await p.evaluate(()=>JSON.stringify(log));await p.click('#taken');ok(await scr(p)==='s_a'&&n0===await p.evaluate(()=>JSON.stringify(log)),'проба не меняет отметки');
   await tap(p,'Записать голос');await p.locator('#modal button').first().click();await p.waitForTimeout(400);await p.clock.runFor(500);await p.locator('#modal button').first().click();await p.waitForTimeout(500);await p.clock.runFor(100);ok(await p.evaluate(async()=>/^data:audio/.test(await DB.get('voice')||'')&&set.al.own===1),'голос близкого записан');
   await p.evaluate(()=>{go('event',{})});await tap(p,'Врач');await tap(p,'Один раз');await tap(p,'Сохранить');ok(await p.evaluate(()=>set.evs.length===2&&set.evs[1].date==='2026-12-31'),'дело на одну дату');await p.context().close();
+  };
+  const layout=async()=>{let p,x;
   // вёрстка: все экраны, три языка, узкий экран, крупный текст
   const bad=[];await Promise.all(['uk','ru','en'].flatMap(l=>[[240,'m'],[240,'xl'],[360,'xl'],[390,'m']].map(async([w,txt])=>{const p=await open(D+'14:05:00'+TZ,{...SET,lang:l,txt,theme:w===360?'light':'dark',fill:{on:true,day:4,tm:'10:00'}},{rung:'2026-12-31|d|0',log:{'2026-12-31':{m:{s:'ok',at:+new Date(D+'08:15:00'+TZ)}}}},{width:w,height:700});
-    for(const [s,a] of [['main'],['pills'],['rem',{k:'2026-12-31',id:'d'}],['done',{k:'2026-12-31',id:'m'}],['day'],['week'],['help'],['setup'],['set'],['s_p'],['slot',{id:'m'}],['s_a'],['s_e'],['event',{}],['s_k'],['s_m'],['s_h'],['s_v'],['s_i'],['ASK'],['LEFT']]){
-      const r=await p.evaluate(([s,a])=>{if(s==='ASK'){snz={};log['2026-12-31']={e:{s:'ok',at:1}};set.rep=1;const m=sorted()[0];go('ask',{k:'2026-12-31',id:'m'})}else if(s==='LEFT'){setMark('2026-12-31','m','left');go('left',{k:'2026-12-31',id:'m'})}else go(s,a);
-        const W=innerWidth,o=[];if(document.documentElement.scrollWidth>W||$('#main').scrollWidth>$('#main').clientWidth)o.push('scroll');document.querySelectorAll('header *,#main *,#bar *').forEach(e=>{if(e.closest('svg')||e.tagName==='OPTION'||e.hidden||e.id==='hold')return;const q=e.getBoundingClientRect();if(q.width&&(q.right>W+1||q.left<-1))o.push(e.tagName+':'+e.textContent.slice(0,20));if(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+2)o.push('btn:'+e.textContent.slice(0,24))});const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(n.parentElement.offsetParent&&!/SCRIPT|STYLE/.test(n.parentElement.tagName)&&broken(n))o.push('слово: '+n.data.slice(0,30))}return[scr,o.slice(0,3)]},[s,a]);
-      const want=s==='ASK'?'ask':s==='LEFT'?'left':s;if(r[0]!==want)bad.push(l+w+txt+' '+s+'→'+r[0]);if(r[1].length)bad.push(l+w+txt+' '+s+': '+r[1].join(' | '));
+    for(const [s,a] of [['main'],['pills'],['rem',{k:'2026-12-31',id:'d'}],['done',{k:'2026-12-31',id:'m'}],['day'],['week'],['help'],['wiz0'],['wiz1'],['wiz2'],['wiz3'],['wiz4'],['wiz5'],['s_d'],['s_t'],['TOUR'],['set'],['s_p'],['slot',{id:'m'}],['s_a'],['s_e'],['event',{}],['s_k'],['s_m'],['s_h'],['s_v'],['s_i'],['ASK'],['LEFT']]){
+      const r=await p.evaluate(([s,a])=>{if(s==='ASK'){snz={};log['2026-12-31']={e:{s:'ok',at:1}};set.rep=1;const m=sorted()[0];go('ask',{k:'2026-12-31',id:'m'})}else if(s==='LEFT'){setMark('2026-12-31','m','left');go('left',{k:'2026-12-31',id:'m'})}else if(/^wiz/.test(s)){go('set');go('wiz');WZ.n=+s[3];render()}else if(s==='TOUR'){lesson('main');$('#tNext').click()}else go(s,a);
+        const W=innerWidth,o=[];if(document.documentElement.scrollWidth>W||$('#main').scrollWidth>$('#main').clientWidth)o.push('scroll');document.querySelectorAll('header *,#main *,#bar *,#tourBox *').forEach(e=>{if(e.closest('svg')||e.tagName==='OPTION'||e.hidden||e.id==='hold')return;const q=e.getBoundingClientRect();if(q.width&&(q.right>W+1||q.left<-1))o.push(e.tagName+':'+e.textContent.slice(0,20));if(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+2)o.push('btn:'+e.textContent.slice(0,24))});const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(n.parentElement.offsetParent&&!/SCRIPT|STYLE/.test(n.parentElement.tagName)&&broken(n))o.push('слово: '+n.data.slice(0,30))}return[scr,o.slice(0,3)]},[s,a]);
+      const want=s==='ASK'?'ask':s==='LEFT'?'left':s==='TOUR'?'main':s.replace(/^wiz\d/,'wiz');if(r[0]!==want)bad.push(l+w+txt+' '+s+'→'+r[0]);if(r[1].length)bad.push(l+w+txt+' '+s+': '+r[1].join(' | '));
       if(w===240&&txt==='xl'&&l==='uk'||w===360&&l==='en')await p.screenshot({path:OUT+`/v-${l}${w}-${s}.png`})}
     await p.context().close()})));
   ok(!bad.length,'вёрстка 240–390, 3 языка, размер текста 1 и 1,3: '+bad.length+'\n  '+bad.slice(0,40).join('\n  '));
+  };
+  await Promise.all([main,first,backup,tour,hist,layout].map(f=>f()));
   ok(!errs.length,'нет ошибок JS '+[...new Set(errs)].join('; '));
   // состав файлов и версии
   const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),v=R('index.html').match(/APP_VERSION=(\d+)/)[1];ok(R('sw.js').includes("'myday-v"+v+"'")&&R('CHANGELOG.md').includes('## v'+v+'\n'),'версии совпадают: v'+v);

@@ -2,13 +2,17 @@ package io.github.bispalov.myday;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
 import androidx.core.app.ActivityCompat;
@@ -25,6 +29,7 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -33,7 +38,7 @@ import java.net.URL;
  *  sync {plan, done, snooze} — розклад і відмітки для нагадувань (рядки JSON); test {sec} — пробний сигнал; stopAlert — тиша;
  *  pending і подія "alarm" — яке нагадування відкрило застосунок {kind, date, id};
  *  checks / fix {what} — дозволи, від яких залежать нагадування, і системні вікна, де їх вмикають;
- *  saveVoice {data} — запис голосу близького; dial {phone}; share {text, data, mime};
+ *  saveVoice {data} — запис голосу близького; dial {phone}; share {text, data, mime, name}; saveFile {name, data, mime} — у «Завантаження»;
  *  getInfo, downloadApk, canInstall, openInstallSettings, install — оновлення.
  */
 @CapacitorPlugin(name = "MyDayNative", permissions = { @Permission(alias = "notif", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
@@ -142,6 +147,31 @@ public class MyDayNativePlugin extends Plugin {
         }
     }
 
+    /** Копія даних → «Завантаження». Android 8–9 вимагає для цього зайвого дозволу: там сторінка пропонує «Надіслати». */
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 29) { call.reject("no downloads"); return; }
+        ContentResolver cr = getContext().getContentResolver();
+        Uri uri = null;
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, call.getString("name", "myday-backup.json"));
+            v.put(MediaStore.MediaColumns.MIME_TYPE, call.getString("mime", "application/json"));
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            uri = cr.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+            if (uri == null) throw new Exception("insert failed");
+            try (OutputStream os = cr.openOutputStream(uri)) { os.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT)); }
+            v.clear();
+            v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(uri, v, null, null);
+            call.resolve();
+        } catch (Exception e) {
+            if (uri != null) cr.delete(uri, null, null);
+            call.reject("save failed: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void dial(PluginCall call) {
         try {
@@ -160,7 +190,7 @@ public class MyDayNativePlugin extends Plugin {
             if (!data.isEmpty()) {
                 File dir = new File(getContext().getCacheDir(), "share");
                 dir.mkdirs();
-                File f = new File(dir, "photo.jpg");
+                File f = new File(dir, new File(call.getString("name", "photo.jpg")).getName());
                 try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(data, Base64.DEFAULT)); }
                 Uri u = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
                 i.setType(call.getString("mime", "image/jpeg")).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

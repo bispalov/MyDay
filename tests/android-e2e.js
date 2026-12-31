@@ -15,9 +15,9 @@ async function connect() {
 const ev = s => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 20000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true } })) });
 const top = () => sh('dumpsys activity activities | grep -i topResumedActivity'), locked = () => /mKeyguardShowing=true|isStatusBarKeyguard=true|KeyguardShowing=true/i.test(sh('dumpsys window | grep -i keyguard')), awake = () => /mWakefulness=Awake/.test(sh('dumpsys power | grep mWakefulness'));
 // Прийом через stepMin хвилин від «зараз» за годинником емулятора
-const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};Object.assign(set,{lang:'uk',ready:true,pillsOn:true,rep:3,al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},slots:[{id:'m',tm:pad(n.getHours())+':'+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],since:0}]});save();saveLog();go('main');return set.slots[0].tm+' '+new Date()})()`;
+const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};Object.assign(set,{lang:'uk',ready:true,tour:false,pillsOn:true,rep:3,al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},slots:[{id:'m',tm:pad(n.getHours())+':'+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],since:0}]});save();saveLog();go('main');return set.slots[0].tm+' '+new Date()})()`;
 (async () => {
-  await connect(); log(await ev('!!window.NATIVE&&S.main&&scr==="main"'), 'app started');
+  await connect(); log(await ev('!!window.NATIVE&&S.main&&scr==="wiz"'), 'app started with the setup');
   log(true, 'checks', await ev('NATIVE.plugin.checks()'));
   log((await ev('NATIVE.plugin.getInfo()')).versionCode >= 1, 'version');
   // 1) застосунок згорнуто, екран заблоковано
@@ -47,6 +47,9 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect(); log(await ev('scr') === 'rem', 'opens on the reminder', await ev('scr'));
   // 4) відкласти: сигнал замовк
   await ev('[...document.querySelectorAll("#main button")].find(b=>/⏰/.test(b.textContent)).click()'); await wait(1500); log(await ev('scr') === 'main' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'snooze silences');
+  // 5) копія даних: файл у «Завантаженнях» і відновлення з нього
+  await ev('go("s_d");backupSave(false)'); await wait(1500); const bk = sh('cat /sdcard/Download/myday-backup-*.json'); let okB = false; try { okB = JSON.parse(bk).app === 'myday' } catch (_) { }
+  log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
   log(!/FATAL EXCEPTION/.test(execSync('adb logcat -d', { encoding: 'utf8', maxBuffer: 1e9 })), 'no crashes');
   console.log('DONE bad=' + bad); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FATAL', e.message); process.exit(1) });

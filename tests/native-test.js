@@ -11,7 +11,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'✔ ':'✘ ')+m);if(!c)fails++};
 (async()=>{await new Promise(r=>srv.listen(0,r));const b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Kyiv'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
   let rel={tag_name:'v2',body:'Новое',assets:[{name:'MyDay-v2.apk',browser_download_url:'https://x/MyDay-v2.apk'}]};await p.route('https://api.github.com/**',r=>r.fulfill({json:rel}));
   await p.clock.install({time:new Date('2026-12-31T08:12:00+02:00')});
-  await p.addInitScript(()=>{if(!localStorage.getItem('md.set'))localStorage.setItem('md.set',JSON.stringify({lang:'ru',ready:true,pillsOn:true,updAuto:false,slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],kin:[{n:'A',p:'+38 000'}]}));window.__pend={kind:'slot',date:'2026-12-31',id:'m'}});
+  await p.addInitScript(()=>{if(!localStorage.getItem('md.set'))localStorage.setItem('md.set',JSON.stringify({lang:'ru',tour:false,ready:true,pillsOn:true,updAuto:false,slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],kin:[{n:'A',p:'+38 000'}]}));window.__pend={kind:'slot',date:'2026-12-31',id:'m'}});
   await p.goto('http://localhost:'+srv.address().port+'/index.html');await p.clock.runFor(300);
   const calls=m=>p.evaluate(m=>__c.filter(x=>x[1]===m).map(x=>x[2]),m),scr=()=>p.evaluate(()=>scr);
   ok(await scr()==='rem','сповіщення відкриває екран нагадування');
@@ -21,6 +21,9 @@ let fails=0;const ok=(c,m)=>{console.log((c?'✔ ':'✘ ')+m);if(!c)fails++};
   await p.evaluate(()=>{__pend={kind:'slot',date:'2026-12-31',id:'m'};__L.alarm({})});await p.clock.runFor(200);ok(await scr()==='pills'&&/Второй раз пить нельзя/.test(await p.innerText('#main')),'запізніле сповіщення: «уже выпиты»');
   await p.evaluate(()=>{speak('Привет')});await p.clock.runFor(100);ok((await calls('speak'))[0].lang==='ru-RU','голос через Android');
   await p.evaluate(()=>callKin());ok((await calls('dial'))[0].phone==='+38000','дзвінок');
+  // копия данных через Android
+  await p.evaluate(()=>{go('s_d');return backupSave(false)});let sv=(await calls('saveFile'))[0];const bj=Buffer.from(sv.data,'base64').toString('utf8');ok(/^myday-backup-.*\.json$/.test(sv.name)&&JSON.parse(bj).set.lang==='ru','копия → «Загрузки»');await p.evaluate(()=>backupSave(true));ok((await calls('share')).some(z=>/^myday-backup/.test(z.name)&&z.mime==='application/json'),'копию можно отправить');
+  await p.evaluate(async t=>{const o=JSON.parse(t);o.set.uid='other';o.log={};o.files={voice:'data:audio/webm;base64,AAAA'};await backupApply(backupParse(JSON.stringify(o)))},bj);await p.clock.runFor(100);s=(await calls('sync')).pop();ok(await scr()==='s_c'&&JSON.parse(s.plan).slots[0].since>+new Date('2026-12-31T08:11:00+02:00')&&(await calls('saveVoice')).length===1,'після відновлення: перевірка дозволів, минулий прийом не сигналить');
   await p.evaluate(()=>go('s_c'));await p.clock.runFor(100);let x=await p.innerText('#main');ok(/Уведомления/.test(x)&&/нужно разрешить/.test(x),'перевірка дозволів');await p.locator('.opt',{hasText:'батареи'}).click();ok((await calls('fix'))[0].what==='bat','кнопка дозволу');
   await p.locator('button',{hasText:'через 15 секунд'}).click();ok((await calls('test')).some(z=>z.sec===15),'пробний сигнал');
   await p.evaluate(()=>{__chk={notif:false,exact:true,vol:1};go('main');chk()});await p.clock.runFor(200);ok(/могут не прийти/.test(await p.innerText('#main')),'немає сповіщень → попередження на головному');
