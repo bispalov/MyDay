@@ -42,7 +42,7 @@ const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00
   await p.clock.runFor(70*60e3);ok(/Пока не пейте/.test(await tx(p)),'разрешённое время вышло → «не пейте»');await p.context().close();
   p=await open(D+'11:00:00'+TZ,{...SET,lateOk:120});await p.evaluate(()=>openSlot('2026-12-31','m'));await tap(p,'Таблетки лежат');ok(await scr(p)==='left','опоздание больше разрешённого → «не пейте»');await p.context().close();
   // раньше времени, полночь, «потом»
-  p=await open(D+'07:30:00'+TZ,SET);await tap(p,'Утренние таблетки');ok(await scr(p)==='rem'&&/Скоро/.test(await tx(p)),'за час до приёма можно отметить');await p.click('#taken');await p.clock.runFor(45*60e3);ok(await scr(p)==='done','после ранней отметки не напоминает');await p.context().close();
+  p=await open(D+'07:30:00'+TZ,SET);await tap(p,'Утренние таблетки');ok(await scr(p)==='rem'&&/Скоро/.test(await tx(p)),'за час до приёма можно отметить');await p.click('#taken');await p.clock.runFor(45*60e3);ok(await scr(p)==='main'&&await p.evaluate(()=>mark('2026-12-31','m').s==='ok'),'после ранней отметки не напоминает');await p.context().close();
   p=await open(D+'23:55:00'+TZ,{...SET,slots:[{id:'n',tm:'23:50',days:[1,1,1,1,1,1,1]}]});await p.clock.runFor(10*60e3);ok(await scr(p)==='rem'&&/Четверг/.test(await tx(p)),'приём у полуночи: после 0:00 всё ещё за четверг');await p.click('#taken');ok(await p.evaluate(()=>mark('2026-12-31','n').s)==='ok','отметка записана на вчера');await p.context().close();
   };
   const first=async()=>{let p,x;
@@ -138,6 +138,12 @@ const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00
   // дело сразу после полуночи
   p=await open(D+'23:45:00'+TZ,{...SET,pillsOn:false,evs:[{...doc,tm:'00:30',days:[0,0,0,0,0,1,0]}]},{});await p.clock.runFor(2000);x=await tx(p);ok(await scr(p)==='evr'&&/1 января в 0:30/.test(x),'дело после полуночи: '+x.slice(0,50).replace(/\n/g,' '));await p.context().close();
   };
+  // после отметки — сам на главный экран
+  const back=async()=>{let p=await open(D+'14:00:30'+TZ,SET,{log:{'2026-12-31':{m:{s:'ok',at:M(8,5)}}}});await p.evaluate(()=>go('rem',{k:'2026-12-31',id:'d'}));await p.click('#taken');ok(await scr(p)==='done','отметка → «выпито»');
+  await p.clock.runFor(12e3);ok(await scr(p)==='done','12 секунд экран стоит');await p.locator('#main h2').click();await p.clock.runFor(12e3);ok(await scr(p)==='done','касание продлевает паузу');
+  await p.evaluate(()=>modal(h('p','','x')));await p.clock.runFor(40e3);ok(await scr(p)==='done','открытое окно не закрывается само');await p.evaluate(()=>closeModal());await p.clock.runFor(16e3);
+  ok(await scr(p)==='main'&&await p.evaluate(()=>mark('2026-12-31','d').s==='ok'),'сам вернулся на главный, отметка на месте');
+  await p.evaluate(()=>go('done',{k:'2026-12-31',id:'d'}));await p.clock.runFor(5e3);await p.evaluate(()=>go('day'));await p.clock.runFor(30e3);ok(await scr(p)==='day','ушёл с экрана раньше — ничего не перекидывает');await p.context().close()};
   // своё фото таблеток: прямо на шаге настройки и в приёме
   const photo=async()=>{let p,x;p=await open(D+'08:10:00'+TZ,SET,{});await p.evaluate(()=>{go('set');go('wiz');WZ.n=2;render()});ok(!(await p.$('[data-ph]')),'таблетница: фото не нужны');await tap(p,'Своё фото');ok(await p.locator('[data-ph]').count()===3&&/Утро 8:00/.test(await p.innerText('[data-ph=m]')),'«Своё фото» → сразу карточки приёмов');await p.screenshot({path:OUT+'/wizph0.png'});
   const cap=[];for(const[s,b]of[['m','Снять'],['e','Выбрать']]){const fc=p.waitForEvent('filechooser');await p.locator(`[data-ph=${s}] button`,{hasText:b}).click();const c=await fc;cap.push(await c.element().getAttribute('capture'));await c.setFiles(path.join(__dirname,'../icon-192.png'));await p.waitForFunction(s=>!$(`[data-ph=${s}] img`).hidden,s)}ok(cap[0]==='environment'&&cap[1]===null,'«Снять» — камера, «Выбрать» — готовые снимки');await p.screenshot({path:OUT+'/wizph.png'});
@@ -163,7 +169,7 @@ const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00
     await p.context().close()})));
   ok(!bad.length,'вёрстка 240–390, 3 языка, размер текста 1 и 1,3: '+bad.length+'\n  '+bad.slice(0,40).join('\n  '));
   };
-  await Promise.all([main,first,backup,tour,marks,take,photo,hist,layout].map(f=>f()));
+  await Promise.all([main,first,backup,tour,marks,take,back,photo,hist,layout].map(f=>f()));
   ok(!errs.length,'нет ошибок JS '+[...new Set(errs)].join('; '));
   // состав файлов и версии
   const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),v=R('index.html').match(/APP_VERSION=(\d+)/)[1];ok(R('sw.js').includes("'myday-v"+v+"'")&&R('CHANGELOG.md').includes('## v'+v+'\n'),'версии совпадают: v'+v);

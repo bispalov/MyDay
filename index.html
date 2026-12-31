@@ -131,7 +131,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=6,GH='bispalov/MyDay';
+const APP_VERSION=7,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -224,7 +224,10 @@ async function webAlert(txt){hush();const play=u=>new Promise(r=>{snd=new Audio(
 const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',slot:'s_p',event:'s_e'};
 let scr='main',arg={},prev='main';
 const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||/^s_/.test(s);
-function go(s,a){tourEnd();if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;tourSchedule()}
+// После отметки «выпито» — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
+let homeT;function homeSoon(){clearTimeout(homeT);if(scr!=='done')return;homeT=setTimeout(()=>{if(scr!=='done')return;let y=false;try{y=speechSynthesis.speaking}catch(_){}if(y||document.hidden||!$('#modal').hidden)homeSoon();else go('main')},15000)}
+['pointerdown','keydown','wheel','touchmove'].forEach(e=>document.addEventListener(e,()=>{if(scr==='done')homeSoon()},{capture:true,passive:true}));
+function go(s,a){tourEnd();if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;homeSoon();tourSchedule()}
 function back(){if(tourEnd())return true;if(!$('#modal').hidden){closeModal();return true}if(scr==='main')return false;hush();if(scr==='wiz'){if(WZ.n>0){WZ.n--;render();$('#main').scrollTop=0}else wizLeave();return true}
   if(arg.b){go(arg.b,arg.ba);return true}
   go(scr==='slot'&&WZ?'wiz':scr==='rem'&&arg.demo&&isSet(prev)?prev:PARENT[scr]||'main');return true}
