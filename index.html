@@ -442,7 +442,7 @@ function updOffer(){const t=L(),s=h('p','ct'),P=NATIVE.plugin;const nt=h('p','no
 function applyView(){const r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)').matches;r.lang=set.lang;r.dataset.theme=set.theme==='auto'?(q?'light':'dark'):set.theme;r.style.setProperty('--ts',{m:1,l:1.15,xl:1.3}[set.txt]||1);document.title=L().app;document.querySelector('meta[name=theme-color]').content=r.dataset.theme==='light'?'#EEF2F5':'#12181F'}
 function render(){const m=$('#main'),y=m.scrollTop,s=scr;m.replaceChildren();S[scr](m);if(s!==scr)return;bar();fitWords();m.scrollTop=y}
 // Слово не должно рваться посередине (DESIGN.md): на узком экране уменьшаем шрифт только там, где оно не входит
-function broken(n){const r=document.createRange(),x=n.data,re=/[\p{L}\d:]{2,}/gu;let m;while(m=re.exec(x)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const q=r.getClientRects();if(q.length>1&&q[q.length-1].top>q[0].top+2)return true}return false}
+function broken(n){const r=document.createRange(),x=n.data,re=/[\p{L}\d:]{2,}[.,!?;]*/gu;let m;while(m=re.exec(x)){r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const q=r.getClientRects();if(q.length>1&&q[q.length-1].top>q[0].top+2)return true}return false}
 function fitWords(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(w.currentNode.data.trim()&&w.currentNode.parentElement.offsetParent)a.push(w.currentNode);
   a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<24&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=z-1+'px'}})}
 let sig='',rung=LS.get('rung','');

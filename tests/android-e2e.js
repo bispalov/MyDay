@@ -22,12 +22,14 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log((await ev('NATIVE.plugin.getInfo()')).versionCode >= 1, 'version');
   // 1) застосунок згорнуто, екран заблоковано
   sh('locksettings set-disabled false'); log(true, 'slot', await ev(setup(2)));
-  const al = sh('dumpsys alarm | grep -A3 ' + PK + ' | head -20'); log(/ALARM|RTC_WAKEUP/.test(al), 'alarm is set');
+  await wait(1500); const al = sh('dumpsys alarm').split('\n').filter(l => l.includes(PK)); log(al.some(l => /Alarm\{/.test(l)), 'alarm is set', al.slice(0, 4).map(l => l.trim().slice(0, 110)));
   sh('input keyevent 3'); await wait(1500); sh('input keyevent 26'); await wait(3000); log(!awake(), 'screen off'); ws.close();
   let rang = false; for (let i = 0; i < 75 && !rang; i++) { await wait(2000); rang = /AlertService/.test(sh('dumpsys activity services ' + PK)) }
   log(rang, 'alert service rings'); await wait(6000);
   log(awake(), 'screen woke up'); log(new RegExp(PK).test(top()), 'app is on top', top().trim().slice(0, 160)); log(true, 'keyguard', locked());
-  log(/USAGE_ALARM/.test(sh('dumpsys audio | grep -i "state:started"')), 'plays as alarm', sh('dumpsys audio | grep -i "state:started"').trim().slice(0, 200));
+  // между кругами сигнала есть пауза — смотрим несколько раз
+  let snd = '', seen = []; for (let i = 0; i < 12 && !snd; i++) { const l = sh('dumpsys audio').split('\n').filter(l => /AudioPlaybackConfiguration/.test(l)); seen = l; snd = l.find(l => /state:started/.test(l) && /USAGE_ALARM/.test(l)) || ''; if (!snd) await wait(700) }
+  log(!!snd, 'plays as alarm', (snd ? [snd] : seen).map(l => l.trim().slice(0, 230)));
   execSync('adb exec-out screencap -p > e2e-lock.png');
   await connect(); log(await ev('scr') === 'rem', 'reminder screen', await ev('scr+" "+document.querySelector("#main").innerText.slice(0,80)')); log(await ev('document.visibilityState') === 'visible', 'visible over lock');
   // 2) відмітка: тиша, сповіщення зникло, наступний сигнал — завтра
@@ -37,7 +39,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log(await ev('scr') === 'done', 'marked'); log(!/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'service stopped');
   log(!/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification removed');
   // 3) перезапуск процесу: будильник живе без застосунку
-  log(true, 'slot 2', await ev(setup(2))); ws.close(); sh('input keyevent 3'); await wait(1000); sh('am kill ' + PK); await wait(1000); log(!sh('pidof ' + PK).trim(), 'process killed');
+  log(true, 'slot 2', await ev(setup(2))); ws.close(); sh('input keyevent 3'); await wait(1000); sh('run-as ' + PK + ' kill -9 ' + sh('pidof ' + PK).trim()); await wait(1000); log(!sh('pidof ' + PK).trim(), 'process killed');
   rang = false; for (let i = 0; i < 75 && !rang; i++) { await wait(2000); rang = /AlertService/.test(sh('dumpsys activity services ' + PK)) } log(rang, 'rings after process death');
   await wait(3000); log(/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification shown');
   sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect(); log(await ev('scr') === 'rem', 'opens on the reminder', await ev('scr'));
