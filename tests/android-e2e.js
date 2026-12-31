@@ -39,7 +39,9 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log(await ev('scr') === 'done', 'marked'); log(!/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'service stopped');
   log(!/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification removed');
   // 3) перезапуск процесу: будильник живе без застосунку
-  log(true, 'slot 2', await ev(setup(2))); ws.close(); sh('input keyevent 3'); await wait(1000); sh('run-as ' + PK + ' kill -9 ' + sh('pidof ' + PK).trim()); await wait(1000); log(!sh('pidof ' + PK).trim(), 'process killed');
+  log(true, 'slot 2', await ev(setup(2))); ws.close(); sh('input keyevent 3'); await wait(1000); const p0 = sh('pidof ' + PK).trim(), k = sh('run-as ' + PK + ' kill -9 ' + p0); await wait(1000); const p1 = sh('pidof ' + PK).trim();
+  // система може одразу підняти процес знову (вже без сторінки) — важливо, що старого немає
+  log(!!p0 && p0 !== p1, 'process killed', [p0, p1, k.trim().slice(0, 200)]);
   rang = false; for (let i = 0; i < 75 && !rang; i++) { await wait(2000); rang = /AlertService/.test(sh('dumpsys activity services ' + PK)) } log(rang, 'rings after process death');
   await wait(3000); log(/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification shown');
   sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect(); log(await ev('scr') === 'rem', 'opens on the reminder', await ev('scr'));
