@@ -6,7 +6,7 @@
 
 **Це не медичний виріб.** Застосунок пам'ятає лише те, що відмічено, і не знає, чи таблетки справді випито. Призначення, час і пропущені прийоми обговорюйте з лікарем.
 
-## Що вміє (версія 7)
+## Що вміє (версія 8)
 - **Головний екран**: день тижня, дата, частина доби й час; що вже зроблено і що далі.
 - **💊 Таблетки**: велика підказка, яку комірку таблетниці відкрити; одна кнопка «випито». Повторний прийом: застосунок покаже, о котрій таблетки вже випито.
 - **Немає відмітки** — застосунок не каже ні «пийте», ні «пропустіть», а просить подивитися в таблетницю: порожньо чи таблетки лежать. Якщо час минув — «поки не пийте, запитайте близьких» і записка зі слів лікаря.
@@ -15,7 +15,7 @@
 - **➕ Відмітити**: їжа, прогулянка, світло, праска, вікно, двері та свої справи. Під кожною видно, коли це відмічено востаннє; фото — за бажанням. Списки «Перед сном» і «Перед виходом» або свої.
 - **👜 Взяти з собою**: гаманець, ключі та інше — на початку списку «Перед виходом», одне натискання на все.
 - **🔔 Сигнал перед справою**: наприклад, за годину до лікаря, разом із речами для неї.
-- **❤️ Вимірювання**: нагадування про артеріальний тиск, введення по одному числу або фото тонометра, історія з графіком, надсилання й друк для лікаря. Застосунок числа не оцінює; межі й записку зі слів лікаря вписує близька людина.
+- **❤️ Вимірювання**: артеріальний тиск, цукор у крові, температура, вага, кисень у крові — вмикають лише потрібне. Нагадування у вибраний час або без нього, введення по одному числу або фото приладу, історія з графіком, надсилання й друк для лікаря. Застосунок числа не оцінює; межі й записку зі слів лікаря вписує близька людина.
 - **📒 Що було сьогодні**: усі записи й плани на день.
 - **📞 Близькі**: дзвінок одним дотиком, фото таблетниці, підсумок тижня.
 - **🚀 Налаштування по кроках** під час першого запуску (повторити — в ⚙️), **🎓 навчання** на екранах, **💾 копія даних** у файл і відновлення.
@@ -43,7 +43,7 @@ APK: https://github.com/bispalov/MyDay/releases/latest/download/MyDay.apk (QR-к
 
 **Это не медицинское изделие.** Приложение помнит только то, что отмечено, и не знает, выпиты ли таблетки на самом деле. Назначения, время и пропущенные приёмы обсуждайте с врачом.
 
-Версия 7: день, дата и время крупно; какую ячейку таблетницы открыть и одна кнопка «выпито»; защита от повторного приёма; если отметки нет — просьба посмотреть в таблетницу; своё расписание на каждый день недели; напоминание в любом сочетании (текст, картинка, мелодия, голос телефона или близкого, вибрация, вспышка); отметки дел и проверок (свет, утюг, дверь) со временем и фото, списки «Перед сном» и «Перед выходом»; «Взять с собой» одним нажатием и сигнал перед делом дня; измерение давления с напоминанием, историей, графиком и печатью для врача (числа не оцениваются); записи и планы дня; звонок близким, фото таблетницы, итог недели; настройка и обучение по шагам; копия данных в файл и восстановление.
+Версия 8: день, дата и время крупно; какую ячейку таблетницы открыть и одна кнопка «выпито»; защита от повторного приёма; если отметки нет — просьба посмотреть в таблетницу; своё расписание на каждый день недели; напоминание в любом сочетании (текст, картинка, мелодия, голос телефона или близкого, вибрация, вспышка); отметки дел и проверок (свет, утюг, дверь) со временем и фото, списки «Перед сном» и «Перед выходом»; «Взять с собой» одним нажатием и сигнал перед делом дня; измерение давления, сахара, температуры, веса и кислорода в крови с напоминанием, историей, графиком и печатью для врача (числа не оцениваются); записи и планы дня; звонок близким, фото таблетницы, итог недели; настройка и обучение по шагам; копия данных в файл и восстановление.
 
 Сайт напоминает, только пока он открыт. Для напоминаний нужен Android (8 и новее): [MyDay.apk](https://github.com/bispalov/MyDay/releases/latest/download/MyDay.apk). После установки откройте ⚙️ → «Проверить напоминания»; первые дни держите и привычное напоминание.
 
@@ -52,7 +52,7 @@ A simple app for people who find it hard to remember what day it is and whether 
 
 **This is not a medical device.** The app only remembers what has been marked and cannot know whether pills were really taken. Discuss prescriptions, times and missed doses with a doctor.
 
-Version 7: day, date and time in large type; which pillbox cell to open and a single “taken” button; protection against a second dose; when there is no mark, it asks to look in the pillbox; a separate schedule for each weekday; reminders in any combination (text, picture, melody, phone voice or a relative's voice, vibration, flash); marking activities and checks (light, iron, door) with time and photo, “Before bed” and “Before going out” lists; “Take with you” with one tap and a signal before a daily plan; blood pressure with reminders, history, a chart and a printout for the doctor (the numbers are not judged); day log and plans; calling relatives, pillbox photo, weekly summary; step-by-step setup and tutorial; data backup to a file and restore.
+Version 8: day, date and time in large type; which pillbox cell to open and a single “taken” button; protection against a second dose; when there is no mark, it asks to look in the pillbox; a separate schedule for each weekday; reminders in any combination (text, picture, melody, phone voice or a relative's voice, vibration, flash); marking activities and checks (light, iron, door) with time and photo, “Before bed” and “Before going out” lists; “Take with you” with one tap and a signal before a daily plan; blood pressure, blood sugar, temperature, weight and blood oxygen with reminders, history, a chart and a printout for the doctor (the numbers are not judged); day log and plans; calling relatives, pillbox photo, weekly summary; step-by-step setup and tutorial; data backup to a file and restore.
 
 The website can only remind while it is open. Reminders need the Android app (8 or newer): [MyDay.apk](https://github.com/bispalov/MyDay/releases/latest/download/MyDay.apk). After installing, open ⚙️ → “Check reminders”, and keep your usual reminder for the first days.
 

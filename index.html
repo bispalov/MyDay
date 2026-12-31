@@ -141,7 +141,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=7,GH='bispalov/MyDay';
+const APP_VERSION=8,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -160,8 +160,10 @@ const DEF={lang:defLang,theme:'dark',txt:'m',lock:true,ready:false,pillsOn:false
   // Взять с собой: on — брать всегда; остальные можно добавить к отдельному делу (evs[].th). Фото вещи — в базе, ключ th.<id>
   things:[['wallet','👛',1],['keys','🔑',1],['phone','📱',1],['glasses','👓',0],['docs','📄',0],['umbrella','☂️',0]].map(([id,i,on])=>({id,i,on})),
   // Измерения: tms — когда напоминать, two — второе измерение подряд, lim — границы со слов врача [верхнее выше, ниже, нижнее выше, ниже], 0 — нет
-  ms:[{id:'bp',on:0,tms:['07:30','19:30'],days:[1,1,1,1,1,1,1],two:0,lim:[0,0,0,0],note:'',since:0}]};
+  // u — единицы; у давления их нет; tms может быть пустым: без напоминаний, записывать когда нужно
+  ms:[['bp',['07:30','19:30']],['gl',['07:30'],'mmol'],['tm',[],'c'],['wt',['08:00'],'kg'],['ox',['09:00']]].map(([id,tms,u])=>({id,on:0,tms,days:id==='wt'?[0,1,0,0,0,0,0]:[1,1,1,1,1,1,1],two:0,lim:[0,0,0,0],note:'',since:0,...(u?{u}:{})}))};
 let set=JSON.parse(JSON.stringify(Object.assign({},DEF,LS.get('set',{}))));set.al=Object.assign({},DEF.al,set.al);set.fill=Object.assign({},DEF.fill,set.fill);
+set.ms=DEF.ms.map(d=>({...JSON.parse(JSON.stringify(d)),...(set.ms||[]).find(x=>x.id===d.id)}));   // в версии 7 было только давление
 // uid — чьи это данные: по нему копия узнаёт «свой» телефон. askTo — см. backupApply
 const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 set.lists.forEach(l=>{if(l.take==null)l.take=l.id==='out'?1:0});   // до версии 4 поля не было
@@ -218,7 +220,7 @@ function nativePlan(){const t=L();return{rep:set.rep,gap:10,ask:askAfter(),al:se
   fill:set.pillsOn&&set.fill.on?{day:set.fill.day,tm:set.fill.tm,t:t.fill,b:t.fillT}:null,test:{t:t.testT,b:t.testB}}}
 function sync(){if(!window.NATIVE)return;const done=[];for(let i=-2;i<2;i++){const k=key(day(new Date(),i));for(const id in log[k]||{})if(id!=='_p')done.push(k+'|'+id)}done.push(...Object.keys(evd));
   NATIVE.plugin.sync({plan:JSON.stringify(nativePlan()),done:JSON.stringify(done),snooze:JSON.stringify(snz)}).catch(()=>{})}
-function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
+function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms[a-z]{2}\d{4}$/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
 const pillNow=()=>items().find(x=>x.st==='due');
 function openSlot(k,id){const s=(plan(k)||[]).find(x=>x.id===id)||slot(id);if(!s){go('main');return}const x=st(k,s);
   if(x==='due'||x==='early'||x==='late')go('rem',{k,id});else if(x==='ask')go('ask',{k,id});else if(x==='left')go('left',{k,id});else go('pills')}
@@ -233,7 +235,7 @@ async function webAlert(txt){hush();const play=u=>new Promise(r=>{snd=new Audio(
   if(set.al.mel)await play('chime.mp3');if(set.al.own){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice)speak(txt)}
 
 /* ======================= Экраны и «Назад» ======================= */
-const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_ms:'set',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
+const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
 let scr='main',arg={},prev='main';
 const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||/^s_/.test(s);
 // После отметки «выпито» или записи измерения — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
@@ -370,7 +372,7 @@ async function share(text,img){try{if(window.NATIVE){await NATIVE.plugin.share({
 /* ---- ✓ Отметить: дела и проверки ----
    Плитка сразу отвечает «когда в последний раз»; отметка — только в карточке, чтобы, посмотрев, не отметить случайно.
    Отметка не доказывает, что утюг выключен сейчас: всегда показываем, когда отмечено, а старую — «давно, проверьте». */
-const SVG={bp:'<path d="M18 31C9 25 4 19 4 13a7.5 7.5 0 0 1 14-3.500A7.500 7.500 0 0 1 32 13c0 6-5 12-14 18z"/><path d="M4 18h8l3-6 5 11 3-5h9"/>',iron:'<path d="M4 25c1-8 7-12 15-12h10l3 12z"/><path d="M13 13c0-4 3-6 7-6h8v6"/><path d="M4 30h28"/>','🪟':'<rect x="5" y="4" width="26" height="28" rx="2"/><path d="M18 4v28M5 18h26"/>'};
+const SVG={gl:'<path d="M18 4c6 8 10 13 10 18a10 10 0 0 1-20 0c0-5 4-10 10-18z"/><path d="M13 22a5 5 0 0 0 5 5"/>',ox:'<circle cx="15" cy="17" r="11"/><path d="M27.500 24.500c0-3 5-3 5 0 0 2.500-5 4-5 7h5.500"/>',bp:'<path d="M18 31C9 25 4 19 4 13a7.5 7.5 0 0 1 14-3.500A7.500 7.500 0 0 1 32 13c0 6-5 12-14 18z"/><path d="M4 18h8l3-6 5 11 3-5h9"/>',iron:'<path d="M4 25c1-8 7-12 15-12h10l3 12z"/><path d="M13 13c0-4 3-6 7-6h8v6"/><path d="M4 30h28"/>','🪟':'<rect x="5" y="4" width="26" height="28" rx="2"/><path d="M18 4v28M5 18h26"/>'};
 function ico(i){if(!SVG[i])return h('span','ico',i);const e=h('span');e.innerHTML='<svg class="ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SVG[i]+'</svg>';return e.firstChild}
 const act=id=>set.acts.find(a=>a.id===id),lst=id=>set.lists.find(l=>l.id===id);
 const actName=a=>a.t||L().logK[a.id]||L().mk.lists[a.id]||a.id,entName=e=>e.t||actName(act(e.k)||lst(e.k)||{id:e.k}),entIco=e=>ico(e.i||(e.k==='take'?TAKE:act(e.k)||lst(e.k)||DEF.acts.find(a=>a.id===e.k)||{i:'⭐'}).i);
@@ -401,9 +403,9 @@ const actWhen=a=>{const x=lastEnt(a.id);return!x?L().mk.none:(actState(a)==='old
 function actTile(a,b){const st=actState(a),e=h('button','act '+st,ico(a.i),h('span','',actName(a)),h('span','s',(st==='ok'?'✓ ':'')+actWhen(a)),()=>lst(a.id)?go('list',{id:a.id,b}):go('act',{id:a.id,b}));e.type='button';e.dataset.a=a.id;return e}
 const actSig=()=>(scr==='mark'?msOn().map(x=>msLast(x.id)).filter(Boolean).map(msWhen).join():'')+(scr==='main'?starred():['mark','act','list'].includes(scr)?[...set.acts,...set.lists]:[]).map(actWhen).join();
 S.mark=m=>{const t=L(),A=set.acts.filter(a=>a.on),Q=set.lists.filter(l=>l.on&&(l.take||l.acts.some(act)));head(t.mk.t);sayTxt='';
+  const X=msOn();if(X.length){const g=h('div','acts');g.id='msT';X.forEach(x=>{const z=msLast(x.id),td=z&&key(new Date(z.at))===key(new Date()),e=h('button','act'+(td?' ok':''),ico(MK[x.id].i),h('span','',msN(x.id)),h('span','s',z?msTxt(z):t.ms.none),z?h('span','s',msWhen(z)):null,()=>go('ms',{id:x.id}));e.type='button';e.dataset.a=x.id;g.append(e);sayTxt+=msN(x.id)+': '+(z?msFull(z)+', '+msWhen(z):t.ms.none)+'. '});m.append(h('p','mut',t.ms.t),g)}
   if(Q.length){const g=h('div','acts');g.id='lists';Q.forEach(l=>g.append(actTile(l,'mark')));m.append(h('p','mut',t.mk.listsT),g)}
   if(A.length){const g=h('div','acts');g.id='acts';A.forEach(a=>{g.append(actTile(a,'mark'));sayTxt+=actName(a)+': '+actWhen(a)+'. '});m.append(h('p','mut',t.mk.actsT),g)}
-  const X=msOn();if(X.length){const g=h('div','acts');g.id='msT';X.forEach(x=>{const z=msLast(x.id),td=z&&key(new Date(z.at))===key(new Date()),e=h('button','act'+(td?' ok':''),ico(MK[x.id].i),h('span','',msN(x.id)),h('span','s',z?msTxt(z):t.ms.none),z?h('span','s',msWhen(z)):null,()=>go('ms',{id:x.id}));e.type='button';e.dataset.a=x.id;g.append(e);sayTxt+=msN(x.id)+': '+(z?msFull(z)+', '+msWhen(z):t.ms.none)+'. '});m.append(h('p','mut',t.ms.t),g)}
   if(!A.length&&!Q.length&&!X.length)m.append(h('p','ct mut',t.nothing))};
 S.act=m=>{const t=L(),a=act(arg.id);if(!a){go('mark');return}const x=lastEnt(a.id),st=actState(a);head(t.mk.t);
   const c=h('div','ct');c.append(ico(a.i));m.append(c,h('h2','ttl',actName(a)));sayTxt=actName(a)+'. ';
@@ -452,19 +454,28 @@ function delLog(k,e){const t=L(),c=[h('h2','ttl',entName(e)+', '+tmS(e.tm))];if(
 
 /* ---- 📈 Измерения ----
    Приложение только записывает числа: не оценивает их и ничего не советует. Границы и записка — слова врача, их вписывает близкий (lim, note).
-   MK — виды измерений: поля по порядку ввода, min/max отсекают только явные опечатки; opt — можно пропустить. Новый вид — строка здесь и названия в T.ms.k. */
-const MK={bp:{i:'bp',F:[{k:'a',min:50,max:290},{k:'b',min:25,max:190},{k:'p',min:25,max:230,opt:1}],bad:v=>v.b!=null&&v.a<=v.b}};
-const msOf=id=>set.ms.find(x=>x.id===id),msOn=()=>set.ms.filter(x=>x.on&&MK[x.id]),msN=id=>L().ms.k[id],msId=(x,tm)=>'ms'+x.id+tm.replace(':','');
+   MK — виды измерений: поля F по порядку ввода, первое — главное. min/max отсекают только явные опечатки, d — знаков после запятой, u — единицы (хранятся в записи, показываются в тех, что выбраны сейчас),
+   ch — выбор кнопкой, opt — можно пропустить, auto — запятая после двух цифр сама. st — что показать над графиком. Новый вид — строка здесь, в DEF.ms и названия в T.ms. */
+const MK={bp:{i:'bp',st:'half',F:[{k:'a',min:50,max:290},{k:'b',min:25,max:190},{k:'p',min:25,max:230,opt:1}],bad:v=>v.b!=null&&v.a<=v.b},
+  gl:{i:'gl',st:'when',F:[{k:'gl',u:{mmol:{d:1,min:1,max:40},mgdl:{d:0,min:18,max:720}}},{k:'c',ch:['f','b','a','n'],opt:1}]},
+  tm:{i:'🌡️',st:'range',F:[{k:'tm',u:{c:{d:1,min:32,max:43,auto:1},f:{d:1,min:90,max:110}}}]},
+  wt:{i:'⚖️',st:'ends',F:[{k:'wt',u:{kg:{d:1,min:20,max:300},lb:{d:1,min:44,max:660}}}]},
+  ox:{i:'ox',st:'half',F:[{k:'ox',min:50,max:100},{k:'p',min:25,max:230,opt:1}]}};
+const cvTo={mgdl:v=>v/18.016,f:v=>(v-32)/1.8,lb:v=>v*.45359},cvFr={mgdl:v=>v*18.016,f:v=>v*1.8+32,lb:v=>v/.45359},cv=(v,a,b)=>!a||!b||a===b?v:(cvFr[b]||(x=>x))((cvTo[a]||(x=>x))(v));
+const msOf=id=>set.ms.find(x=>x.id===id),msFld=(id,i,u)=>{const x=MK[id].F[i||0];return x&&x.u?{...x,...x.u[u||msOf(id).u]}:x},msNum=(v,d)=>v.toFixed(d||0).replace('.',set.lang==='en'?'.':','),
+  msHas=e=>e[MK[e.k].F[0].k]!=null,msV=e=>{const x=msFld(e.k),v=e[x.k];return x.u?+cv(v,e.u,msOf(e.k).u).toFixed(x.d):v},msU=(id,u)=>id==='ox'?' %':MK[id].F[0].u?' '+L().ms.u[u||msOf(id).u]:'',msT=(o,id,k)=>L().ms[o][id+'.'+k]||L().ms[o][k],msOn=()=>set.ms.filter(x=>x.on&&MK[x.id]),msN=id=>L().ms.k[id],msId=(x,tm)=>'ms'+x.id+tm.replace(':','');
 const msWin=120*MIN;   // сколько ждать измерения после назначенного времени
 const msSlots=k=>msOn().flatMap(x=>x.days[kd(k).getDay()]?x.tms.map(tm=>({x,tm,k,id:msId(x,tm)})):[]).filter(z=>+at(z.k,z.tm)>=(z.x.since||0));
 const msDue=()=>{const n=Date.now(),t=new Date();return[key(day(t,-1)),key(t)].flatMap(msSlots).filter(z=>{const a=+at(z.k,z.tm);return n>=a&&n<a+msWin&&!evd[z.k+'|'+z.id]})};
-const msTxt=e=>e.a==null?'📷 '+L().ms.noNum:e.a+'/'+e.b,msFull=e=>e.a==null?L().ms.noNum:f(L().ms.say,{a:e.a,b:e.b})+(e.p?', '+L().ms.f.p.toLowerCase()+' '+e.p:'');
+const msVal=e=>e.k==='bp'?e.a+'/'+e.b:msNum(msV(e),msFld(e.k).d)+msU(e.k),msTxt=e=>msHas(e)?msVal(e):'📷 '+L().ms.noNum,
+  msSub=e=>[e.p?L().ms.f.p.toLowerCase()+' '+e.p:'',e.c?L().ms.c[e.c].toLowerCase():''].filter(Boolean).join(', '),
+  msFull=e=>!msHas(e)?L().ms.noNum:(e.k==='bp'?f(L().ms.say,{a:e.a,b:e.b}):e.k==='gl'?msNum(msV(e),msFld('gl').d):msVal(e))+(msSub(e)?', '+msSub(e):'');
 const msLast=id=>{const n=Date.now()+MIN;return mlog.filter(e=>e.k===id&&e.at<=n).pop()},msWhen=e=>whenTxt({k:key(new Date(e.at)),at:e.at});
 const msStore=()=>{mlog.sort((a,b)=>a.at-b.at);return LS.set('ms',mlog)};
 // Любая запись закрывает назначенное время: от часа до него и пока оно ждёт
 function msClose(id){const n=Date.now(),t=new Date();[key(day(t,-1)),key(t),key(day(t,1))].flatMap(msSlots).forEach(z=>{const a=+at(z.k,z.tm);if(z.x.id===id&&n>=a-60*MIN&&n<a+msWin){evd[z.k+'|'+z.id]=1;delete snz[z.k+'|'+z.id]}});LS.set('evd',evd);saveLog()}
 function msDel(e){mlog=mlog.filter(x=>x!==e);if(e.ph)DB.del(e.ph);msStore()}
-const msOut=e=>{const l=(msOf(e.k)||{}).lim||[];return e.a!=null&&!!(l[0]&&e.a>l[0]||l[1]&&e.a<l[1]||l[2]&&e.b>l[2]||l[3]&&e.b<l[3])};
+const msOut=e=>{if(!msHas(e))return false;const l=msOf(e.k).lim||[],v=msV(e);return!!(l[0]&&v>l[0]||l[1]&&v<l[1]||l[2]&&e.b>l[2]||l[3]&&e.b<l[3])};
 /* Напоминание */
 S.msr=m=>{const t=L(),{k,id}=arg,z=msSlots(k).find(x=>x.id===id);if(!z||evd[k+'|'+id]){go('main');return}const x=z.x,q=t.ms;head(q.t);
   const ti=q.time[x.id];m.append(h('div','ct msI',ico(MK[x.id].i)),h('h2','ttl hic',ti),h('p','ct',q.rest[x.id]));sayTxt=ti+'. '+q.rest[x.id];
@@ -472,70 +483,82 @@ S.msr=m=>{const t=L(),{k,id}=arg,z=msSlots(k).find(x=>x.id===id);if(!z||evd[k+'|
     B('quiet','⏰ '+t.snooze,()=>{hush();snz[k+'|'+id]=Date.now()+10*MIN;saveLog();toast(t.snoozed);go('main')}),B('quiet',q.skip,()=>{hush();evd[k+'|'+id]=1;LS.set('evd',evd);delete snz[k+'|'+id];saveLog();go('main')}))};
 /* Последнее значение */
 S.ms=m=>{const t=L(),q=t.ms,id=arg.id||'bp',e=msLast(id);if(!msOf(id)){go('main');return}head(msN(id));
-  m.append(h('div','ct msI',ico(MK[id].i)),h('div','card',h('p','ct mut',q.last),h('p','ttl',e?msTxt(e):q.none),e?h('p','ct',msWhen(e)):null));sayTxt=msN(id)+'. '+q.last+' '+(e?msFull(e)+', '+msWhen(e):q.none)+'.';
+  m.append(h('div','ct msI',ico(MK[id].i)),h('div','card',h('p','ct mut',q.last),h('p','ttl',e?msTxt(e):q.none),e&&msSub(e)?h('p','ct',cap(msSub(e))):null,e?h('p','ct',msWhen(e)):null));sayTxt=msN(id)+'. '+q.last+' '+(e?msFull(e)+', '+msWhen(e):q.none)+'.';
   m.append(h('div','sp'),Object.assign(B('big go','✏️ '+q.put,()=>go('msi',{id})),{id:'msPut'}),Object.assign(B('big','📈 '+q.hist,()=>go('msh',{id})),{id:'msHist'}))};
 /* Ввод: одно число на экран; рисунок тонометра показывает, какое */
 // Напоминание о таблетках прервало ввод — вернувшись, продолжить с того же места
 let DRAFT=null;
-S.msi=m=>{const t=L(),q=t.ms,A=arg,id=A.id,K=MK[id],F=K.F;if(!A.v&&!A.e&&DRAFT&&DRAFT.id===id&&Date.now()-DRAFT.t<15*MIN){A.v=DRAFT.v;A.n=DRAFT.n}DRAFT=null;A.n=A.n||0;A.v=A.v||{};head(msN(id));const e0=A.e&&mlog.find(e=>e.at===A.e),fld=F[A.n];
-  const mon=h('div','mon');mon.setAttribute('aria-hidden','true');F.forEach((x,i)=>mon.append(h('div',i===A.n?'on':'',h('span','',q.dev[x.k]),h('b','',A.v[x.k]||(i<A.n?'–':'···')))));
-  if(!fld){const e={a:+A.v.a,b:+A.v.b,p:+A.v.p||0};m.append(h('p','ct',q.chk),h('h2','ttl big2 hic',e.a+' / '+e.b));if(e.p)m.append(h('p','ttl',q.f.p+' '+e.p));sayTxt=msFull(e)+'. '+q.chk;
-    m.append(h('div','sp'),Object.assign(B('big go','✓ '+q.yes,()=>{hush();let e1=e0;if(!e1){e1={k:id,at:Date.now()};mlog.push(e1)}e1.a=e.a;e1.b=e.b;if(e.p)e1.p=e.p;else delete e1.p;
-      if(!msStore()){if(!e0)mlog=mlog.filter(x=>x!==e1);toast(t.bk.fail,5000);return}if(e0){toast('✓ '+t.saved);go('msh',{id});return}msClose(id);go('msd',{at:e1.at,two:A.two})}),{id:'msYes'}),Object.assign(B('big','✏️ '+q.fix,()=>{A.n=0;A.v={};render()}),{id:'msFix'}));return}
-  m.append(h('h2','ttl hic',q.f[fld.k]),h('p','ct mut',q.hint[fld.k]));sayTxt=q.f[fld.k]+'. '+q.hint[fld.k];
-  if(e0&&e0.ph){const i=h('img','pic');i.alt='';i.style.maxHeight='26vh';DB.get(e0.ph).then(v=>v?i.src=v:i.remove());m.append(i)}else m.append(mon);
-  const cur=A.v[fld.k]||'',out=h('div','num',cur||' ');out.id='msNum';out.setAttribute('aria-live','polite');m.append(out);
+S.msi=m=>{const t=L(),q=t.ms,A=arg,id=A.id,K=MK[id],F=K.F,U=msOf(id).u;if(!A.v&&!A.e&&DRAFT&&DRAFT.id===id&&Date.now()-DRAFT.t<15*MIN){A.v=DRAFT.v;A.n=DRAFT.n}DRAFT=null;A.n=A.n||0;A.v=A.v||{};head(msN(id));const e0=A.e&&mlog.find(e=>e.at===A.e&&e.k===id),fld=msFld(id,A.n),sh=v=>v.replace('.',set.lang==='en'?'.':','),NF=F.filter(x=>!x.ch);
+  const step=()=>{A.err='';A.n++;render();$('#main').scrollTop=0};
+  if(!fld){const e={k:id,...(U?{u:U}:{})};F.forEach(x=>{if(A.v[x.k])e[x.k]=x.ch?A.v[x.k]:+A.v[x.k]});m.append(h('p','ct',q.chk),h('h2','ttl big2 hic',id==='bp'?e.a+' / '+e.b:msVal(e)));if(msSub(e))m.append(h('p','ttl',cap(msSub(e))));sayTxt=msFull(e)+'. '+q.chk;
+    m.append(h('div','sp'),Object.assign(B('big go','✓ '+q.yes,()=>{hush();let e1=e0;const old=e0&&{...e0};if(!e1){e1={k:id,at:Date.now()};mlog.push(e1)}F.forEach(x=>delete e1[x.k]);Object.assign(e1,e);
+      if(!msStore()){if(e0){F.forEach(x=>delete e1[x.k]);Object.assign(e1,old)}else mlog=mlog.filter(x=>x!==e1);toast(t.bk.fail,5000);return}if(e0){toast('✓ '+t.saved);go('msh',{id});return}msClose(id);go('msd',{at:e1.at,two:A.two})}),{id:'msYes'}),Object.assign(B('big','✏️ '+q.fix,()=>{A.n=0;A.v={};render()}),{id:'msFix'}));return}
+  if(fld.ch){m.append(h('h2','ttl hic',q.cT));sayTxt=q.cT+' '+fld.ch.map(c=>q.c[c]).join(', ')+'.';fld.ch.forEach(c=>{const b=B('big',q.c[c],()=>{hush();A.v[fld.k]=c;step()});b.dataset.c=c;m.append(b)});m.append(h('div','sp'),Object.assign(B('quiet',q.cNo,()=>{hush();delete A.v[fld.k];step()}),{id:'msNoC'}));return}
+  const hint=f(msT('hint',id,fld.k),{u:msU(id).trim()});m.append(h('h2','ttl hic',q.f[fld.k]),h('p','ct mut',hint));sayTxt=q.f[fld.k]+'. '+(id==='gl'?'':hint);
+  if(e0&&e0.ph){const i=h('img','pic');i.alt='';i.style.maxHeight='26vh';DB.get(e0.ph).then(v=>v?i.src=v:i.remove());m.append(i)}
+  else if(NF.length>1){const mon=h('div','mon');mon.setAttribute('aria-hidden','true');NF.forEach((x,i)=>mon.append(h('div',i===A.n?'on':'',h('span','',q.dev[x.k]),h('b','',A.v[x.k]||(i<A.n?'–':'···')))));m.append(mon)}
+  else m.append(h('div','ct msI',ico(K.i)));
+  const cur=A.v[fld.k]||'',out=h('div','num',sh(cur)||' ');out.id='msNum';out.setAttribute('aria-live','polite');m.append(out);
   const err=h('p','ct noc',A.err||'');err.id='msErr';err.hidden=!A.err;m.append(err);
-  const type=d=>{const s=(A.v[fld.k]||'')+d;A.err='';if(s.length<=3&&s!=='0')A.v[fld.k]=s;render()};
-  const next=()=>{const v=+A.v[fld.k]||0;if(!v&&fld.opt){delete A.v[fld.k]}else{const b={};F.forEach((x,i)=>{if(i<=A.n&&A.v[x.k])b[x.k]=+A.v[x.k]});if(v<fld.min||v>fld.max||K.bad(b)){A.err=!v?q.empty:v>=fld.min&&v<=fld.max?q.swap:q.odd;hush();speak(A.err);render();return}}A.err='';A.n++;render();$('#main').scrollTop=0};
-  const g=h('div','keys');'123456789'.split('').forEach(d=>g.append(B('',d,()=>type(d))));g.append(Object.assign(B('quiet','⌫',()=>{A.err='';A.v[fld.k]=(A.v[fld.k]||'').slice(0,-1);render()},q.bs),{id:'msBs'}),B('','0',()=>type('0')),Object.assign(B('go','✓',next,t.wz.next),{id:'msNext'}));m.append(g);
-  if(fld.opt)m.append(Object.assign(B('quiet',q.noP,()=>{delete A.v[fld.k];A.err='';A.n++;render()}),{id:'msNoP'}));
+  const type=d=>{let s=A.v[fld.k]||'';A.err='';if(fld.auto&&/^\d\d$/.test(s)&&d!=='.')s+='.';s+=d;if(new RegExp('^[1-9]\\d{0,2}'+(fld.d?'(\\.\\d{0,'+fld.d+'})?':'')+'$').test(s))A.v[fld.k]=s;render()};
+  const next=()=>{const v=+A.v[fld.k]||0;if(!v&&fld.opt)delete A.v[fld.k];else{const b={};F.forEach((x,i)=>{if(i<=A.n&&A.v[x.k])b[x.k]=+A.v[x.k]});if(v<fld.min||v>fld.max||K.bad&&K.bad(b)){A.err=!v?q.empty:v>=fld.min&&v<=fld.max?q.swap:q.odd+(fld.d&&v>fld.max&&!/\./.test(A.v[fld.k])?' '+q.dot:'');hush();speak(A.err);render();return}A.v[fld.k]=String(v)}step()};
+  const g=h('div','keys');'123456789'.split('').forEach(d=>g.append(B('',d,()=>type(d))));const bs=Object.assign(B('quiet','⌫',()=>{A.err='';A.v[fld.k]=(A.v[fld.k]||'').slice(0,-1);render()},q.bs),{id:'msBs'}),ok=Object.assign(B('go','✓',next,t.wz.next),{id:'msNext'});
+  if(fld.d){ok.style.gridColumn='1/-1';g.append(Object.assign(B('',sh('.'),()=>type('.'),q.comma),{id:'msDot'}),B('','0',()=>type('0')),bs,ok)}else g.append(bs,B('','0',()=>type('0')),ok);m.append(g);
+  if(fld.opt)m.append(Object.assign(B('quiet',q.noP,()=>{delete A.v[fld.k];step()}),{id:'msNoP'}));
   if(!A.n&&!e0)m.append(Object.assign(B('quiet','📷 '+q.photo,async()=>{const u=await pickPhoto();if(!u)return;const n=Date.now(),ph='d'+n;try{await DB.set(ph,u)}catch(_){toast(t.bk.fail);return}mlog.push({k:id,at:n,ph});msStore();msClose(id);go('msd',{at:n})}),{id:'msPh'}))};
 /* Записано */
-S.msd=m=>{const t=L(),q=t.ms,e=mlog.find(x=>x.at===arg.at);if(!e){go('main');return}const x=msOf(e.k)||{},out=msOut(e),again=x.two&&!arg.two&&e.a!=null&&!out;arg.auto=!out&&!again;head(msN(e.k));
-  const c=h('div','ct');c.style.cssText='margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px';c.append(h('h2','ttl okc','✓ '+q.done),h('p','ttl big2',e.a==null?'📷':msTxt(e)));if(e.p)c.append(h('p','',q.f.p+' '+e.p));if(e.a==null)c.append(h('p','',q.phDone));c.append(h('p','mut',t.todayL+' '+t.at+' '+hm(e.at)));m.append(c);sayTxt=q.done+'. '+(e.a==null?q.phDone:msFull(e)+'.');
+S.msd=m=>{const t=L(),q=t.ms,e=mlog.find(x=>x.at===arg.at);if(!e){go('main');return}const x=msOf(e.k)||{},out=msOut(e),again=x.two&&!arg.two&&msHas(e)&&!out;arg.auto=!out&&!again;head(msN(e.k));
+  const c=h('div','ct');c.style.cssText='margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px';c.append(h('h2','ttl okc','✓ '+q.done),h('p','ttl big2',msHas(e)?msTxt(e):'📷'));if(msSub(e))c.append(h('p','',cap(msSub(e))));if(!msHas(e))c.append(h('p','',q.phDone));c.append(h('p','mut',t.todayL+' '+t.at+' '+hm(e.at)));m.append(c);sayTxt=q.done+'. '+(msHas(e)?msFull(e)+'.':q.phDone);
   if(out){m.append(h('div','card hi',h('p','hic',q.out),x.note?h('p','',x.note):null,h('p','note',q.sos)),B('big go','📞 '+t.callKin,callKin));sayTxt+=' '+q.out+' '+(x.note||'')+' '+q.sos}
   if(again){m.append(h('p','ct hic',q.twoT),Object.assign(B('big go','✏️ '+q.twoGo,()=>go('msi',{id:e.k,two:1})),{id:'msTwo'}));sayTxt+=' '+q.twoT}
   m.append(B(again?'':'big','🏠 '+t.home,()=>go('main')),B('quiet','↩ '+t.undo,()=>{msDel(e);toast(t.mk.undone);go('ms',{id:e.k})}))};
 /* История: для человека, близкого и врача */
-const msAvg=A=>A.length?Math.round(A.reduce((s,e)=>s+e.a,0)/A.length)+'/'+Math.round(A.reduce((s,e)=>s+e.b,0)/A.length):'–';
-function msData(id,n){const a=+day(new Date(),1-n),E=mlog.filter(e=>e.k===id&&e.at>=a),V=E.filter(e=>e.a!=null),am=e=>new Date(e.at).getHours()<12;return{E,V,S:[[L().ms.am,msAvg(V.filter(am)),V.filter(am).length],[L().ms.pm,msAvg(V.filter(e=>!am(e))),V.filter(e=>!am(e)).length]]}}
-// График: верхнее и нижнее на одной шкале; подписи — словами у линий, числа — в таблице ниже
-function msChart(id,V,n){const W=340,H=190,x0=34,x1=W-10,y0=12,y1=H-24,t0=+day(new Date(),1-n),t1=+day(new Date(),1),lim=(msOf(id).lim||[]).filter(Boolean);
-  const all=V.flatMap(e=>[e.a,e.b]).concat(lim),lo=Math.floor((Math.min(...all)-5)/20)*20,hi=Math.ceil((Math.max(...all)+5)/20)*20,X=a=>x0+(a-t0)/(t1-t0)*(x1-x0),Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),st=hi-lo>120?40:20,r=V.length>60?2:V.length>25?3:4;let s='';
-  for(let v=lo;v<=hi;v+=st)s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${x0-5}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+// Над графиком — только факты: среднее по половинам дня или по еде, крайние значения, первое и последнее
+const msAvg=(id,A)=>{const av=g=>A.reduce((s,e)=>s+g(e),0)/A.length;return!A.length?'–':id==='bp'?Math.round(av(e=>e.a))+'/'+Math.round(av(e=>e.b)):msNum(av(msV),msFld(id).d)+msU(id)};
+function msData(id,n){const q=L().ms,a=+day(new Date(),1-n),E=mlog.filter(e=>e.k===id&&e.at>=a),V=E.filter(msHas),am=e=>new Date(e.at).getHours()<12,st=MK[id].st,grp=(x,A)=>[x,msAvg(id,A),f(q.cnt,{n:A.length}),A.length],one=(x,e)=>[x,msVal(e),dd(new Date(e.at)),1];let S=[];
+  if(V.length){if(st==='half')S=[grp(q.am,V.filter(am)),grp(q.pm,V.filter(e=>!am(e)))];else if(st==='when')S=[...MK[id].F[1].ch,''].map(c=>grp(c?q.c[c]:q.cNone,V.filter(e=>(e.c||'')===c))).filter(x=>x[3]);
+    else if(st==='range'){const o=[...V].sort((a,b)=>msV(a)-msV(b));S=[one(q.hi,o[o.length-1]),one(q.lo,o[0])]}else S=[one(q.first,V[0]),one(q.lastV,V[V.length-1])]}
+  return{E,V,S,H:st==='half'||st==='when'?q.avg:''}}
+const msStat=(D,[a,b,c])=>(D.H?D.H+', '+lc(a):a)+': '+b+' ('+c+')';
+// График: одна шкала; у давления две линии с подписями, числа — в списке ниже
+function msChart(id,V,n){const W=340,H=190,x0=36,x1=W-10,y0=12,y1=H-24,t0=+day(new Date(),1-n),t1=+day(new Date(),1),lim=(msOf(id).lim||[]).filter(Boolean),K=id==='bp'?[e=>e.a,e=>e.b]:[msV];
+  const all=V.flatMap(e=>K.map(g=>g(e))).concat(lim),mn=Math.min(...all),mx=Math.max(...all),st=[.2,.5,1,2,5,10,20,50,100].find(x=>(mx-mn)/x<=4.5)||200,hi0=Math.ceil(mx/st-1e-6),lo0=Math.min(Math.floor(mn/st+1e-6),hi0-1),lo=lo0*st,hi=hi0*st,r=V.length>60?2:V.length>25?3:4,X=a=>x0+(a-t0)/(t1-t0)*(x1-x0),Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);let s='';
+  for(let i=lo0;i<=hi0;i++){const y=Y(i*st).toFixed(1);s+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" class="gr"/><text x="${x0-5}" y="${+y+4}" text-anchor="end">${msNum(i*st,st<1?1:0)}</text>`}
   [0,.5,1].forEach(q=>{const d=new Date(t0+(n-1)*q*864e5+36e5*12);s+=`<text x="${X(+d)}" y="${H-6}" text-anchor="${q===0?'start':q===1?'end':'middle'}">${d.getDate()}.${pad(d.getMonth()+1)}</text>`});
   lim.forEach(v=>s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" class="lm"/>`);
-  ['a','b'].forEach(k=>{s+=`<polyline class="l${k}" points="${V.map(e=>X(e.at).toFixed(1)+','+Y(e[k]).toFixed(1)).join(' ')}"/>`+V.map(e=>k==='a'?`<circle class="da" cx="${X(e.at).toFixed(1)}" cy="${Y(e.a).toFixed(1)}" r="${r}"/>`:`<rect class="db" x="${(X(e.at)-r*.9).toFixed(1)}" y="${(Y(e.b)-r*.9).toFixed(1)}" width="${r*1.8}" height="${r*1.8}"/>`).join('')});
-  const c=h('div','card chart'),q=L().ms;c.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.hist}">${s}</svg>`;c.append(h('p','lg',h('i','ka'),h('span','',q.f.a),h('i','kb'),h('span','',q.f.b)),...(lim.length?[h('p','lg',h('i','kl'),h('span','',q.limK))]:[]));return c}
-S.msh=m=>{const t=L(),q=t.ms,id=arg.id||'bp',n=arg.d||7;if(!msOf(id)){go('main');return}const D=msData(id,n);head(q.hist);
+  K.forEach((g,i)=>{s+=`<polyline class="l${'ab'[i]}" points="${V.map(e=>X(e.at).toFixed(1)+','+Y(g(e)).toFixed(1)).join(' ')}"/>`+V.map(e=>i===0?`<circle class="da" cx="${X(e.at).toFixed(1)}" cy="${Y(g(e)).toFixed(1)}" r="${r}"/>`:`<rect class="db" x="${(X(e.at)-r*.9).toFixed(1)}" y="${(Y(g(e))-r*.9).toFixed(1)}" width="${r*1.8}" height="${r*1.8}"/>`).join('')});
+  const c=h('div','card chart'),q=L().ms;c.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.hist}">${s}</svg>`;c.append(K.length>1?h('p','lg',h('i','ka'),h('span','',q.f.a),h('i','kb'),h('span','',q.f.b)):h('p','lg',h('span','',q.f[id]+(msU(id)?','+msU(id):''))),...(lim.length?[h('p','lg',h('i','kl'),h('span','',q.limK))]:[]));return c}
+S.msh=m=>{const t=L(),q=t.ms,id=arg.id||'bp',n=arg.d||7;if(!msOf(id)){go('main');return}const D=msData(id,n);head(q.hist);if(msOn().length>1||id!=='bp')m.append(h('h2','ttl',msN(id)));
   const tb=h('div','g3 tabs');[7,30,90].forEach(d=>{const b=B(d===n?'sel':'',f(q.days,{n:d}),()=>go('msh',{id,d}));b.setAttribute('aria-pressed',d===n);tb.append(b)});m.append(tb);sayTxt=msN(id)+'. '+f(q.days,{n})+'. ';
   if(!D.E.length){m.append(h('p','ct mut',q.none));sayTxt+=q.none;return}
-  if(D.V.length){const g=h('div','avg');D.S.forEach(([a,b,c])=>{g.append(h('div','card',h('p','mut ct',a),h('p','ttl',b),h('p','note ct',f(q.cnt,{n:c}))));if(c)sayTxt+=q.avg+', '+a+': '+b.replace('/',' '+q.on+' ')+'. '});m.append(h('p','mut',q.avg),g)}
+  if(D.V.length){const g=h('div','avg');D.S.forEach(x=>{g.append(h('div','card',h('p','mut ct',x[0]),h('p','ttl',x[1]),h('p','note ct',x[2])));if(x[3])sayTxt+=(D.H?D.H+', '+lc(x[0]):x[0])+': '+x[1].replace(/(\d)\/(\d)/,'$1 '+q.on+' $2')+'. '});if(D.H)m.append(h('p','mut',D.H));m.append(g)}
   if(D.V.length>1)m.append(msChart(id,D.V,n));
   const w=h('div','evl');let pk='';[...D.E].reverse().forEach(e=>{const k=key(new Date(e.at));if(k!==pk){pk=k;w.append(h('p','hic msDt',cap(t.wd[kd(k).getDay()])+', '+dd(kd(k))))}
-    const b=h('button','ev',h('span','t',hm(e.at)),h('span','x',h('b','',msTxt(e)),e.p?h('span','mut',' · '+q.f.p.toLowerCase()+' '+e.p):null),()=>msEdit(e));b.type='button';w.append(b)});
+    const b=h('button','ev',h('span','t',hm(e.at)),h('span','x',h('b','',msTxt(e)),msSub(e)?h('span','mut',' · '+msSub(e)):null),()=>msEdit(e));b.type='button';w.append(b)});
   m.append(w,h('p','note',q.noAdv),Object.assign(B('','📤 '+q.send,()=>share(msReport(id,n))),{id:'msSend'}),Object.assign(B('','🖨 '+q.print,()=>msPrint(id,n)),{id:'msPrint'}))};
-function msEdit(e){const t=L(),q=t.ms,c=[h('h2','ttl',msTxt(e)),h('p','ct',msWhen(e))];if(e.ph){const i=h('img','pic');i.alt='';DB.get(e.ph).then(v=>{if(v)i.src=v});c.push(i)}
-  modal(...c,B(e.a==null?'big go':'','✏️ '+(e.a==null?q.put:q.fix),()=>go('msi',{id:e.k,e:e.at,b:'msh',ba:{id:e.k}})),h('div','row',B('',t.close,closeModal),B('noc','🗑 '+t.del,()=>modal(h('h2','ttl',msTxt(e)),h('p','ct',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{msDel(e);closeModal();render()}))))))}
+function msEdit(e){const t=L(),q=t.ms,c=[h('h2','ttl',msTxt(e)),msSub(e)?h('p','ct',cap(msSub(e))):null,h('p','ct',msWhen(e))];if(e.ph){const i=h('img','pic');i.alt='';DB.get(e.ph).then(v=>{if(v)i.src=v});c.push(i)}
+  modal(...c,B(msHas(e)?'':'big go','✏️ '+(msHas(e)?q.fix:q.put),()=>go('msi',{id:e.k,e:e.at,b:'msh',ba:{id:e.k}})),h('div','row',B('',t.close,closeModal),B('noc','🗑 '+t.del,()=>modal(h('h2','ttl',msTxt(e)),h('p','ct',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{msDel(e);closeModal();render()}))))))}
 const msDate=a=>{const d=new Date(a);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
-function msReport(id,n){const q=L().ms,D=msData(id,n);return[msN(id)+'. '+f(q.days,{n})+' ('+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())+')',...D.S.filter(x=>x[2]).map(([a,b,c])=>q.avg+', '+a+': '+b+' ('+f(q.cnt,{n:c})+')'),'',...D.V.map(e=>msDate(e.at)+' '+hm(e.at)+'  '+msTxt(e)+(e.p?', '+q.f.p.toLowerCase()+' '+e.p:''))].join('\n')}
-function msPrint(id,n){const q=L().ms,D=msData(id,n);$('#print')?.remove();const p=h('div');p.id='print';const tb=h('table','',h('tr','',...[q.date,q.tm,q.f.a,q.f.b,q.f.p].map(x=>h('th','',x))));D.V.forEach(e=>tb.append(h('tr','',...[msDate(e.at),hm(e.at),e.a,e.b,e.p||'–'].map(x=>h('td','',String(x))))));
-  p.append(h('h1','',msN(id)+', '+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())),h('p','',q.who+' ______________________________'),...D.S.filter(x=>x[2]).map(([a,b,c])=>h('p','',q.avg+', '+a+': '+b+' ('+f(q.cnt,{n:c})+')')),...(D.V.length>1?[msChart(id,D.V,n)]:[]),tb,h('p','',q.noAdv));document.body.append(p);
+function msReport(id,n){const q=L().ms,D=msData(id,n);return[msN(id)+'. '+f(q.days,{n})+' ('+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())+')',...D.S.filter(x=>x[3]).map(x=>msStat(D,x)),'',...D.V.map(e=>msDate(e.at)+' '+hm(e.at)+'  '+msTxt(e)+(msSub(e)?', '+msSub(e):''))].join('\n')}
+function msPrint(id,n){const q=L().ms,D=msData(id,n);$('#print')?.remove();const p=h('div');p.id='print';const tb=h('table','',h('tr','',...[q.date,q.tm,...MK[id].F.map((x,i)=>q.f[x.k]+(i||id==='bp'?'':msU(id)&&','+msU(id)))].map(x=>h('th','',x))));D.V.forEach(e=>tb.append(h('tr','',...[msDate(e.at),hm(e.at),...MK[id].F.map((x,i)=>x.ch?(e[x.k]?q.c[e[x.k]]:'–'):i||id==='bp'?e[x.k]||'–':msNum(msV(e),msFld(id).d))].map(x=>h('td','',String(x))))));
+  p.append(h('h1','',msN(id)+', '+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())),h('p','',q.who+' ______________________________'),...D.S.filter(x=>x[3]).map(x=>h('p','',msStat(D,x))),...(D.V.length>1?[msChart(id,D.V,n)]:[]),tb,h('p','',q.noAdv));document.body.append(p);
   if(window.NATIVE)NATIVE.plugin.print({name:'MyDay '+msDate(Date.now())}).catch(()=>toast(L().shareNo));else window.print()}
 /* ⚙️ Настройка */
-S.s_ms=m=>{const t=L(),q=t.ms,x=msOf('bp'),D=arg.D||(arg.D=JSON.parse(JSON.stringify(x)));head(q.t,{win:1});m.append(h('p','note',q.setN));
-  const keep=()=>{D.tms=D.tms.map((v,i)=>{const e=$('#msT'+i);return e&&e.value||v});D.lim=D.lim.map((v,i)=>{const e=$('#msL'+i);return e?Math.max(0,Math.min(300,parseInt(e.value)||0)):v});const n=$('#msNote');if(n)D.note=n.value.trim().slice(0,400)},re=fn=>()=>{keep();fn();render()};
-  const o=opt('',msN('bp'),q.onN,!!D.on,re(()=>D.on=D.on?0:1));o.querySelector('.i').append(ico('bp'));o.id='msOnB';m.append(o);
-  if(D.on){m.append(h('p','note',q.when));D.tms.forEach((v,i)=>{const r=h('div','row'),l=inp('msT'+i,q.tm+' '+(i+1),v,'time');l.style.flex='1 1 calc(130px*var(--ts,1))';r.append(l);if(D.tms.length>1){const b=B('noc','🗑',re(()=>D.tms.splice(i,1)),t.del);b.style.cssText='flex:0 0 56px;align-self:end';r.append(b)}m.append(r)});
+S.s_ms=m=>{const t=L(),q=t.ms;head(q.t,{win:1});m.append(h('p','note',q.setN),h('p','hic',q.pick));
+  set.ms.forEach(x=>{const o=opt('',msN(x.id),x.on?(x.tms.length?x.tms.map(tmS).join(', '):q.noT):q.off,null,()=>go('s_mk',{id:x.id}));if(x.on)o.classList.add('on');o.querySelector('.i').append(ico(MK[x.id].i));o.dataset.m=x.id;m.append(o)})};
+// Открыли выключенное — уже включено в черновике: остаётся проверить время и «Сохранить»
+S.s_mk=m=>{const t=L(),q=t.ms,id=arg.id,x=msOf(id);if(!x){go('s_ms');return}const D=arg.D||(arg.D={...JSON.parse(JSON.stringify(x)),on:1}),bp=id==='bp',fl=msFld(id,0,D.u);head(msN(id),{win:1});
+  const keep=()=>{D.tms=D.tms.map((v,i)=>{const e=$('#msT'+i);return e&&e.value||v});D.lim=D.lim.map((v,i)=>{const e=$('#msL'+i);return e?Math.max(0,Math.min(fl.max,+(parseFloat(e.value.replace(',','.'))||0).toFixed(fl.d||0))):v});const n=$('#msNote');if(n)D.note=n.value.trim().slice(0,400)},re=fn=>()=>{keep();fn();render()};
+  const o=opt('',msN(id),q.onN,!!D.on,re(()=>D.on=D.on?0:1));o.querySelector('.i').append(ico(MK[id].i));o.id='msOnB';m.append(o);
+  if(D.on){if(D.u)m.append(h('p','hic',q.uT),seg(Object.keys(MK[id].F[0].u).map(u=>[u,q.u[u]]),D.u,u=>{keep();if(u===D.u)return;const d=MK[id].F[0].u[u].d;D.lim=D.lim.map(v=>v?+cv(v,D.u,u).toFixed(d):0);D.u=u}));m.append(h('p','note',D.tms.length?bp?q.whenBp:q.when:q.noTN));D.tms.forEach((v,i)=>{const r=h('div','row'),l=inp('msT'+i,q.tm+' '+(i+1),v,'time');l.style.flex='1 1 calc(130px*var(--ts,1))';r.append(l);{const b=B('noc','🗑',re(()=>D.tms.splice(i,1)),t.del);b.style.cssText='flex:0 0 56px;align-self:end';r.append(b)}m.append(r)});
     if(D.tms.length<4)m.append(Object.assign(B('','➕ '+q.addT,re(()=>D.tms.push(['08:00','12:00','16:00','20:00','21:00'].find(z=>!D.tms.includes(z))))),{id:'msAdd'}));
-    const g=h('div','wk');[1,2,3,4,5,6,0].forEach(w=>{const b=B(D.days[w]?'sel':'',t.wdS[w],re(()=>D.days[w]=D.days[w]?0:1));b.setAttribute('aria-pressed',!!D.days[w]);b.style.padding='0';g.append(b)});m.append(g);
-    m.append(opt('2️⃣',q.two,q.twoN,!!D.two,re(()=>D.two=D.two?0:1)),h('p','hic',q.limT),h('p','note',q.limN));
-    const lg=h('div','row');q.lim.forEach((n,i)=>{const l=inp('msL'+i,n,D.lim[i]||'','number');l.querySelector('input').inputMode='numeric';lg.append(l)});m.append(lg);const nt=inp('msNote',q.note,D.note,'area');nt.querySelector('textarea').placeholder=q.noteP;m.append(nt);
-    if(!window.NATIVE)m.append(h('p','note',t.webOnly))}
-  m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.save,()=>{keep();if(D.on&&!D.days.some(Boolean)){toast(q.needD);return}const l=D.lim;if(l[0]&&l[1]&&l[1]>=l[0]||l[2]&&l[3]&&l[3]>=l[2]){toast(q.limBad,5000);return}D.tms=[...new Set(D.tms)].sort();
-    if(D.on&&(!x.on||D.tms.join()!==x.tms.join()||D.days.join()!==x.days.join()))D.since=Date.now();set.ms[set.ms.indexOf(x)]=D;save();toast('✓ '+t.saved);go('set');if(D.on&&window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}),{id:'msSave'}));
-  if(mlog.length)m.append(B('','📈 '+q.hist,()=>go('msh',{id:'bp',b:'s_ms'})))};
+    if(D.tms.length){const g=h('div','wk');[1,2,3,4,5,6,0].forEach(w=>{const b=B(D.days[w]?'sel':'',t.wdS[w],re(()=>D.days[w]=D.days[w]?0:1));b.setAttribute('aria-pressed',!!D.days[w]);b.style.padding='0';g.append(b)});m.append(g)}
+    if(bp)m.append(opt('2️⃣',q.two,q.twoN,!!D.two,re(()=>D.two=D.two?0:1)));m.append(h('p','hic',q.limT),h('p','note',q.limN));
+    const lg=h('div','row');(bp?q.lim:q.lim1).forEach((n,i)=>{const l=inp('msL'+i,n+(bp?'':msU(id,D.u)&&','+msU(id,D.u)),D.lim[i]?msNum(D.lim[i],fl.d):'');l.querySelector('input').inputMode=fl.d?'decimal':'numeric';lg.append(l)});m.append(lg);const nt=inp('msNote',q.note,D.note,'area');nt.querySelector('textarea').placeholder=q.noteP;m.append(nt);
+    if(!window.NATIVE&&D.tms.length)m.append(h('p','note',t.webOnly))}
+  m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.save,()=>{keep();if(D.on&&D.tms.length&&!D.days.some(Boolean)){toast(q.needD);return}const l=D.lim;if(l[0]&&l[1]&&l[1]>=l[0]||l[2]&&l[3]&&l[3]>=l[2]){toast(q.limBad,5000);return}D.tms=[...new Set(D.tms)].sort();
+    if(D.on&&(!x.on||D.tms.join()!==x.tms.join()||D.days.join()!==x.days.join()))D.since=Date.now();set.ms[set.ms.indexOf(x)]=D;save();toast('✓ '+t.saved);go('s_ms');if(D.on&&D.tms.length&&window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}),{id:'msSave'}));
+  if(mlog.some(e=>e.k===id))m.append(B('','📈 '+q.hist,()=>go('msh',{id,b:'s_ms'})))};
 
 /* ---- Неделя ---- */
 function weekView(m,edit){const t=L(),o=arg.w||0,n=new Date(),mon=day(n,-((n.getDay()+6)%7)+o*7),ks=[...Array(7)].map((_,i)=>key(day(mon,i)));
@@ -560,7 +583,7 @@ const opt=(i,b,s,on,fn)=>{const e=h('button','opt'+(on===true?' on':''),h('span'
 const seg=(L_,cur,fn)=>{const g=h('div','g3');if(L_.length===2||L_.length===4)g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';L_.forEach(([v,x])=>{const b=B(String(v)===String(cur)?'sel':'',x,()=>{fn(v);render()});b.setAttribute('aria-pressed',String(v)===String(cur));g.append(b)});return g};
 const alSum=()=>[L().aText,...Object.keys(L().aK).filter(k=>set.al[k]).map(k=>L().aK[k])].map((x,i)=>i?lc(x):x).join(' + ');
 S.set=m=>{const t=L();head(t.settings,{win:1});if(set.lock)m.append(h('p','note',t.lockN));
-  [['💊','s_p',t.s_pN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)+': '+x.tms.map(tmS).join(', ')).join(' · '):t.s_msN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;m.append(e)})};
+  [['💊','s_p',t.s_pN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)).join(', '):t.s_msN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;m.append(e)})};
 /* ---- 🚀 Настройка по шагам: при первом запуске и из ⚙️. Повтор ничего не стирает: показывает то, что уже выбрано ---- */
 let WZ=null;
 const LANGS=[['uk','Українська'],['ru','Русский'],['en','English']];
@@ -723,8 +746,9 @@ function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q
     fill:{on:!!F.on,day:one(F.day,[0,1,2,3,4,5,6],0),tm:TM.test(F.tm)?F.tm:'18:00',done:str(F.done,10)}};
   set1.lists=items1(q.lists,DEF.lists,8,l=>({take:l.take==null?(l.id==='out'?1:0):l.take?1:0,acts:(Array.isArray(l.acts)?l.acts:[]).filter((x,i,z)=>set1.acts.some(a=>a.id===x)&&z.indexOf(x)===i)}));
   const TN=x=>str(x.t,30);set1.things=!Array.isArray(q.things)?JSON.parse(JSON.stringify(DEF.things)):arr(q.things).filter((x,i,z)=>ID.test(x.id)&&(TN(x)||L().tk.names[x.id])&&z.findIndex(y=>y.id===x.id)===i).slice(0,15).map(x=>({id:x.id,i:str(x.i,8)||'⭐',on:x.on?1:0,...(TN(x)?{t:TN(x)}:{})}));
-  const LM=v=>Array.isArray(v)&&v.length===4?v.map(x=>Math.max(0,Math.min(300,num(x)))):[0,0,0,0];set1.ms=DEF.ms.map(d=>{const x=arr(q.ms).find(y=>y.id===d.id);if(!x)return JSON.parse(JSON.stringify(d));const tm=(Array.isArray(x.tms)?x.tms:[]).filter(v=>TM.test(v)).slice(0,4);return{id:d.id,on:x.on?1:0,tms:tm.length?tm:[...d.tms],days:ds(x.days)||[...d.days],two:x.two?1:0,lim:LM(x.lim),note:str(x.note,400),since:num(x.since)}});
-  const mg=arr(o.ms).filter(e=>MK[e.k]&&num(e.at)>0&&(files[e.ph]||MK[e.k].F.every(x=>x.opt||num(e[x.k])>0))).slice(-6000).map(e=>{const z={k:e.k,at:e.at};MK[e.k].F.forEach(x=>{if(num(e[x.k])>0)z[x.k]=Math.round(e[x.k])});if(files[e.ph])z.ph=e.ph;return z}).sort((a,b)=>a.at-b.at);
+  const LM=v=>Array.isArray(v)&&v.length===4?v.map(x=>Math.max(0,Math.min(720,num(x)))):[0,0,0,0];set1.ms=DEF.ms.map(d=>{const x=arr(q.ms).find(y=>y.id===d.id);if(!x)return JSON.parse(JSON.stringify(d));const tm=(Array.isArray(x.tms)?x.tms:[]).filter(v=>TM.test(v)).slice(0,4);return{id:d.id,on:x.on?1:0,...(d.u?{u:one(x.u,Object.keys(MK[d.id].F[0].u),d.u)}:{}),tms:Array.isArray(x.tms)?tm:[...d.tms],days:ds(x.days)||[...d.days],two:x.two?1:0,lim:LM(x.lim),note:str(x.note,400),since:num(x.since)}});
+  const mg=arr(o.ms).filter(e=>Object.hasOwn(MK,e.k)&&num(e.at)>0).map(e=>{const F=MK[e.k].F,z={k:e.k,at:e.at},U=F[0].u;if(U&&!Object.hasOwn(U,e.u)&&!files[e.ph])return null;F.forEach(x=>{if(x.ch){if(x.ch.includes(e[x.k]))z[x.k]=e[x.k]}else if(num(e[x.k])>0&&(!x.u||Object.hasOwn(x.u,e.u)))z[x.k]=+e[x.k].toFixed(x.u?x.u[e.u].d:0)});const full=F.every(x=>x.opt||z[x.k]);
+    if(!full)F.forEach(x=>delete z[x.k]);else if(U)z.u=e.u;if(files[e.ph])z.ph=e.ph;return full||z.ph?z:null}).filter(Boolean).slice(-6000).sort((a,b)=>a.at-b.at);
   const lg={};for(const k in o.log||{})if(DK.test(k)&&o.log[k]&&typeof o.log[k]==='object'){const z=lg[k]={};for(const id in o.log[k]){const v=o.log[k][id];if(id==='_p')z._p=arr(v).filter(p=>ID.test(p.id)&&TM.test(p.tm)).map(p=>({id:p.id,tm:p.tm,...(p.name?{name:str(p.name,20)}:{})}));else if(ID.test(id)&&v&&['ok','empty','no','left','late'].includes(v.s))z[id]={s:v.s,at:num(v.at)}}}
   const dg={};for(const k in o.day||{})if(DK.test(k)){const a=arr(o.day[k]).filter(e=>ID.test(e.k)&&TM.test(e.tm)).map(e=>({k:e.k,tm:e.tm,...(num(e.at)?{at:e.at}:{}),...(str(e.t,40)?{t:str(e.t,40),i:str(e.i,8)||'⭐'}:{}),...(files[e.ph]?{ph:e.ph}:{})}));if(a.length)dg[k]=a}
   const dt=new Date(o.date);return{set:set1,log:lg,day:dg,ms:mg,files,date:isNaN(dt)?null:dt}}
