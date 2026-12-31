@@ -41,7 +41,13 @@ public class MainActivity extends BridgeActivity {
 
     /** Відкрито нагадуванням: показати екран поверх блокування і ввімкнути його. */
     private void alarm(Intent i) {
-        if (i == null || !i.getBooleanExtra("md_alarm", false)) return;
+        if (i == null) return;
+        if (i.getBooleanExtra("md_open", false)) {   // рядок віджета: той самий екран, але без показу поверх блокування
+            i.removeExtra("md_open");
+            if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) MyDayNativePlugin.arrived(i);
+            return;
+        }
+        if (!i.getBooleanExtra("md_alarm", false)) return;
         i.removeExtra("md_alarm");
         alarmAt = SystemClock.elapsedRealtime();
         lock(true);

@@ -141,7 +141,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=9,GH='bispalov/MyDay';
+const APP_VERSION=10,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -213,10 +213,12 @@ const fillDue=()=>{const t=new Date(),k=key(t);return set.pillsOn&&set.fill.on&&
 
 /* ======================= Android: план напоминаний ======================= */
 // Расписание хранит и считает сам модуль Android: напоминания приходят, даже если приложение неделями не открывали
-function nativePlan(){const t=L();return{rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
-  slots:!set.pillsOn?[]:set.slots.map(s=>({id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
+// w, n, ic, s0, left — для віджета (WidgetState.java): тексти, назви, з якого часу діє розклад, відмітки «ще лежать»
+const wLeft=()=>{const k=key(new Date()),o=log[k]||{};return Object.keys(o).filter(id=>id!=='_p'&&['left','late'].includes(o[id].s)).map(id=>k+'|'+id)};
+function nativePlan(){const t=L();return{w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
+  slots:!set.pillsOn?[]:set.slots.map(s=>({n:sName(s),s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
     b:t.wd.map((w,i)=>set.src==='box'?t.open+' '+cap(w)+', '+sName(s):(s.note||t.first)),at:f(t.askT,{p:sPills(s)}),ab:set.src==='box'?t.askBox.replace(/:$/,''):t.askQ})),
-  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]})))),
+  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({n:msN(x.id),ic:t.wg.ic[x.id],s0:x.since||0,id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]})))),
   fill:set.pillsOn&&set.fill.on?{day:set.fill.day,tm:set.fill.tm,t:t.fill,b:t.fillT}:null,test:{t:t.testT,b:t.testB}}}
 function sync(){if(!window.NATIVE)return;const done=[];for(let i=-2;i<2;i++){const k=key(day(new Date(),i));for(const id in log[k]||{})if(id!=='_p')done.push(k+'|'+id)}done.push(...Object.keys(evd));
   NATIVE.plugin.sync({plan:JSON.stringify(nativePlan()),done:JSON.stringify(done),snooze:JSON.stringify(snz)}).catch(()=>{})}
@@ -235,7 +237,7 @@ async function webAlert(txt){hush();const play=u=>new Promise(r=>{snd=new Audio(
   if(set.al.mel)await play('chime.mp3');if(set.al.own){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice)speak(txt)}
 
 /* ======================= Экраны и «Назад» ======================= */
-const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
+const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_w:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
 let scr='main',arg={},prev='main';
 const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||/^s_/.test(s);
 // После отметки «выпито» или записи измерения — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
@@ -586,7 +588,7 @@ const opt=(i,b,s,on,fn)=>{const e=h('button','opt'+(on===true?' on':''),h('span'
 const seg=(L_,cur,fn)=>{const g=h('div','g3');if(L_.length===2||L_.length===4)g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';L_.forEach(([v,x])=>{const b=B(String(v)===String(cur)?'sel':'',x,()=>{fn(v);render()});b.setAttribute('aria-pressed',String(v)===String(cur));g.append(b)});return g};
 const alSum=()=>[L().aText,...Object.keys(L().aK).filter(k=>set.al[k]).map(k=>L().aK[k])].map((x,i)=>i?lc(x):x).join(' + ');
 S.set=m=>{const t=L();head(t.settings,{win:1});if(set.lock)m.append(h('p','note',t.lockN));
-  [['💊','s_p',t.s_pN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)).join(', '):t.s_msN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;m.append(e)})};
+  [['💊','s_p',t.s_pN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)).join(', '):t.s_msN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN],['📱','s_w',t.s_wN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;m.append(e)})};
 /* ---- 🚀 Настройка по шагам: при первом запуске и из ⚙️. Повтор ничего не стирает: показывает то, что уже выбрано ---- */
 let WZ=null;
 const LANGS=[['uk','Українська'],['ru','Русский'],['en','English']];
@@ -711,6 +713,12 @@ async function chk(){if(!window.NATIVE)return;try{CHK.r=await NATIVE.plugin.chec
 S.s_c=m=>{const t=L(),r=CHK.r;head(t.s_c,{win:1});m.append(h('p','note',t.cN));if(!r){chk();return}
   Object.keys(t.c).forEach(k=>{const ok=k==='vol'?r.vol>=0.4:r[k];const e=opt(ok?'✅':'⚠️',t.c[k],ok?t.cOk:k==='vol'?t.cVolBad:t.cBad,!!ok,()=>NATIVE.plugin.fix({what:k}).catch(()=>{}).then(()=>setTimeout(chk,500)));if(!ok){e.style.borderColor='var(--hi)';e.querySelector('.k').textContent='▶'}m.append(e)});
   m.append(h('p','note',t.cAutoN),B('','⚙️ '+t.cAuto,()=>NATIVE.plugin.fix({what:'app'}).catch(()=>{})),h('p','note',t.cTestN),Object.assign(B('big go','🔔 '+t.cTest,()=>{NATIVE.plugin.test({sec:15}).then(()=>toast(t.cTestOk,8000)).catch(()=>toast(t.cBad))}),{id:'testB'}));m.querySelector('.note+button').id='autoB'};
+/* 📱 Віджет головного екрана (лише APK) */
+async function wdg(add){try{const r=await NATIVE.plugin.widget({add:!!add});WDG={n:r.n|0,can:!!r.can};if(add&&!r.can)toast(L().wg.no,6000);if(scr==='s_w')render()}catch(_){}}
+let WDG=null;
+S.s_w=m=>{const t=L(),w=t.wg;head(t.s_w,{win:1});m.append(h('div','card',h('p','',w.what),h('p','note',w.tap)));if(!WDG){WDG={};wdg()}
+  if(WDG.n)m.append(h('p','ct okc','✓ '+w.has));else if(WDG.can!==false)m.append(Object.assign(B('big go','➕ '+w.add,()=>wdg(true)),{id:'wAdd'}));
+  m.append(h('p','hic',w.manT),h('p','',w.man),h('p','note',w.size),h('p','note',w.warn))};
 S.s_i=m=>{const t=L();head(t.s_i,{win:1});m.append(h('p','ttl',t.app),h('p','ct',t.ver+' '+APP_VERSION),h('p','note',t.about),h('p','note noc',t.med),h('p','note',t.priv));const a=h('a','',t.site);a.href='https://github.com/'+GH;a.target='_blank';a.rel='noopener';m.append(a);
   if(window.NATIVE)m.append(B('','🔄 '+t.upd_check,()=>updCheck(true)),opt('🔄',t.upd_auto,'',!!set.updAuto,()=>{set.updAuto=!set.updAuto;save();render()}))};
 S.help=m=>{const t=L(),p=TOURS[prev]&&prev!=='rem'?prev:'main';head(t.help,{win:1});m.append(B('sel','🎓 '+t.s_t+': '+tourName(p),()=>lesson(p)));HELP[set.lang].forEach(([a,...p],i)=>{const d=h('details','',h('summary','',a),...p.map(x=>h('p','',x)));d.open=!i;m.append(d)})};
@@ -773,7 +781,7 @@ async function backupApply(o){const t=L(),same=!!o.set.uid&&o.set.uid===set.uid;
    Шаги экрана: селекторы, тексты — T.<язык>.tour[экран] в том же порядке; невидимое пропускается. Жёлтая рамка #tourHole, окно #tourBox;
    нажатия мимо окна гасятся. Напоминание важнее: go() закрывает обучение, а при неотмеченных таблетках оно не предлагается. */
 const TOURS={main:['.day','.tile','#markB','#wasB','#bar','#gear','#helpB'],rem:['.ttl','.box','#taken','#snzB'],pills:['.card','.box','#weekB'],mark:['#msT','#lists','#acts'],day:['.tabs','.evl','#markB'],
-  set:['[data-k=s_p]','[data-k=s_ms]','[data-k=s_a]','[data-k=s_l]','[data-k=s_k]','[data-k=s_m]','[data-k=s_h]','[data-k=s_d]','#closeW'],s_p:['.g3','.grid','.grid .on','#pDone'],s_a:['.opt','button.opt','#tryB'],s_l:['.opt','#aAdd','.lopt'],s_c:['button.opt','#autoB','#testB'],s_d:['#bSave','#bLoad'],
+  set:['[data-k=s_p]','[data-k=s_ms]','[data-k=s_a]','[data-k=s_l]','[data-k=s_k]','[data-k=s_m]','[data-k=s_h]','[data-k=s_d]','#closeW'],s_p:['.g3','.grid','.grid .on','#pDone'],s_a:['.opt','button.opt','#tryB'],s_l:['.opt','#aAdd','.lopt'],s_c:['button.opt','#autoB','#testB'],s_d:['#bSave','#bLoad'],s_w:['.card','#wAdd'],
   s_ms:['[data-m=bp]','[data-m=tm]','#msTry'],s_mk:['#msOnB','#msT0','.wk','#msL0','#msNote','#msSave'],msi:['#main .ttl','.mon','.keys','#msNext','#msPh'],ms:['.card','#msPut','#msHist'],msh:['.tabs','.avg','.chart','.evl','#msSend','#msPrint']};
 let TOUR=null,tourT=null;
 const tourName=s=>s==='main'?L().homeS:s==='rem'?L().tourRem:s==='pills'?L().noPillsTour:s==='day'?L().myday:s==='mark'?L().mk.t:s==='set'?L().settings:L().ms.les[s]||L()[s];
@@ -799,7 +807,7 @@ addEventListener('pointerdown',e=>{if(TOUR&&!e.target.closest('#tourBox'))e.stop
 const urgent=()=>items().some(x=>['due','late','ask','left'].includes(x.st))||msDue().length>0;
 function tourSchedule(){clearTimeout(tourT);const s=scr;if(!set.tour||!TOURS[s]||s==='rem'||s==='msi'||arg.demo)return;tourT=setTimeout(()=>{if(scr!==s||TOUR||document.hidden||!$('#modal').hidden||urgent()||LS.get('tour',{})[s])return;tourOffer(s)},900)}
 function lesson(s){tourSeen(s);go(s,lesArg(s));tourStart(s)}
-S.s_t=m=>{const t=L();head(t.s_t,{win:1});m.append(h('p','note',t.trN));Object.keys(TOURS).forEach(s=>{if(s==='s_c'&&!window.NATIVE||s==='pills'&&!set.pillsOn||s==='ms'||s==='s_ms')return;const e=opt('🎓',tourName(s),'',null,()=>lesson(s));e.dataset.l=s;m.append(e)});
+S.s_t=m=>{const t=L();head(t.s_t,{win:1});m.append(h('p','note',t.trN));Object.keys(TOURS).forEach(s=>{if((s==='s_c'||s==='s_w')&&!window.NATIVE||s==='pills'&&!set.pillsOn||s==='ms'||s==='s_ms')return;const e=opt('🎓',tourName(s),'',null,()=>lesson(s));e.dataset.l=s;m.append(e)});
   m.append(opt('🎓',t.trOffer,'',!!set.tour,()=>{set.tour=!set.tour;save();render()}),B('','🔄 '+t.trAgain,()=>{LS.set('tour',{});set.tour=true;save();render();toast('✓ '+t.trAgainOk)}))};
 
 /* ======================= 🔄 Обновление (только APK) ======================= */
@@ -831,7 +839,7 @@ function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
   if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd'].includes(scr)&&document.visibilityState==='visible'){const v=[...msDue().map(z=>({k:z.k,e:{id:z.id},ms:1})),...evSoon()].find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});
     if(v){const q=v.k+'|'+v.e.id;evRung={[q]:(snz[q]||0)+1,...Object.fromEntries(Object.entries(evRung).filter(([x])=>x!==q&&x>=key(day(n,-1))))};LS.set('evRung',evRung);sig=g;go(v.ms?'msr':'evr',{k:v.k,id:v.e.id});if(!window.NATIVE)webAlert(sayTxt);return}}
   if(g!==sig){sig=g;if(['main','pills','rem','ask','left','mark','act','list','evr'].includes(scr)&&!arg.demo)render()}}
-function wake(){if(document.visibilityState!=='visible')return;if(window.NATIVE){NATIVE.plugin.pending().then(e=>e&&e.kind&&onAlarm(e)).catch(()=>{});chk();if(set.updAuto)updCheck(false)}applyView();tick()}
+function wake(){if(document.visibilityState!=='visible')return;if(window.NATIVE){NATIVE.plugin.pending().then(e=>e&&e.kind&&onAlarm(e)).catch(()=>{});chk();if(scr==='s_w')wdg();if(set.updAuto)updCheck(false)}applyView();tick()}
 prune();applyView();if(!set.ready&&!LS.get('wiz',0))go('wiz');else{render();tourSchedule()}sync();wake();setInterval(tick,5000);
 document.addEventListener('visibilitychange',wake);
 // Любое касание экрана напоминания останавливает сигнал

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/widget_dark" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/w_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:textAllCaps="true" android:textSize="22dp" android:textColor="#EEF2F5" android:visibility="gone" />
+            <TextClock android:id="@+id/w_dayc" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:textAllCaps="true" android:textSize="22dp" android:textColor="#EEF2F5" android:format12Hour="EEEE" android:format24Hour="EEEE" />
+            <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp" android:textSize="16dp" android:textColor="#A8B3BF" android:visibility="gone" />
+            <TextClock android:id="@+id/w_datec" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp" android:textSize="16dp" android:textColor="#A8B3BF" android:format12Hour="d MMMM" android:format24Hour="d MMMM" />
+        </LinearLayout>
+        <TextClock android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:includeFontPadding="false" android:textStyle="bold" android:textSize="26dp" android:textColor="#EEF2F5" android:format12Hour="H:mm" android:format24Hour="H:mm" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="vertical">
+<LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp">
+    <TextView android:id="@+id/w_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:includeFontPadding="false" android:textSize="20dp" android:textColor="#EEF2F5" android:text="💊" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:textSize="17dp" android:textColor="#EEF2F5" android:text="@string/w_ex1" />
+        <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textSize="15dp" android:textColor="#FFE27A" android:text="@string/w_ex2" />
+    </LinearLayout>
+</LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/w_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textSize="15dp" android:textColor="#A8B3BF" android:text="@string/w_ex3" />
+</LinearLayout>

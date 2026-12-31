@@ -23,7 +23,7 @@ final class Plan {
         return String.format(java.util.Locale.ROOT, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
     }
 
-    private static Calendar time(Calendar day, String tm) {
+    static Calendar time(Calendar day, String tm) {
         Calendar c = (Calendar) day.clone();
         c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(tm.substring(0, 2)));
         c.set(Calendar.MINUTE, Integer.parseInt(tm.substring(3, 5)));

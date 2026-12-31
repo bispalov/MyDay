@@ -1,0 +1,135 @@
+package io.github.bispalov.myday;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.RemoteViews;
+import java.util.Calendar;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Віджет головного екрана: день, година, невідмічені таблетки й вимірювання. Дотик лише відкриває застосунок — відмітити звідси не можна (випадковий дотик).
+ * Малюється з того самого плану, що й нагадування; оновлюється після кожної відмітки (Reminders.schedule) і в мить, коли вигляд має змінитися.
+ */
+public class DayWidget extends AppWidgetProvider {
+    private static final String TICK = "io.github.bispalov.myday.WIDGET";
+
+    @Override public void onReceive(Context c, Intent i) { if (TICK.equals(i.getAction())) update(c); else super.onReceive(c, i); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { update(c); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c); }
+    @Override public void onDisabled(Context c) { update(c); }
+
+    static int[] ids(Context c) {
+        try { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, DayWidget.class)); } catch (Exception e) { return new int[0]; }
+    }
+
+    static void update(Context c) {
+        try {
+            int[] ids = ids(c);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 30, new Intent(c, DayWidget.class).setAction(TICK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            if (ids.length == 0) { am.cancel(pi); return; }
+            long now = System.currentTimeMillis();
+            JSONObject plan = Reminders.plan(c);
+            WidgetState v = WidgetState.of(plan, new JSONArray(Reminders.prefs(c).getString("done", "[]")), now);
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
+            for (int id : ids) m.updateAppWidget(id, draw(c, plan.optJSONObject("w"), v, now, m.getAppWidgetOptions(id)));
+            if (v.change == Long.MAX_VALUE) { am.cancel(pi); return; }
+            // без пробудження телефона: на погаслому екрані віджета не видно
+            try { if (Reminders.exact(c)) { am.setExact(AlarmManager.RTC, v.change + 500, pi); return; } } catch (SecurityException ignored) { }
+            am.set(AlarmManager.RTC, v.change + 500, pi);
+        } catch (Exception e) {
+            android.util.Log.w("DayWidget", e);   // віджет не має заважати нагадуванням
+        }
+    }
+
+    private static PendingIntent open(Context c, int rc, WidgetState.Row r) {
+        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (r != null) i.putExtra("md_open", true).putExtra("kind", r.kind).putExtra("date", r.date).putExtra("id", r.id);
+        return PendingIntent.getActivity(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void text(RemoteViews v, int id, CharSequence s, float dp, int color) {
+        v.setTextViewText(id, s);
+        look(v, id, dp, color);
+    }
+
+    private static void look(RemoteViews v, int id, float dp, int color) {
+        v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, dp);
+        v.setTextColor(id, color);
+        v.setViewVisibility(id, View.VISIBLE);
+    }
+
+    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
+        Configuration cf = c.getResources().getConfiguration();
+        String th = w == null ? "dark" : w.optString("th", "dark");
+        boolean light = "light".equals(th) || "auto".equals(th) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
+        int ink = light ? 0xFF14202B : 0xFFEEF2F5, mute = light ? 0xFF4B5866 : 0xFFA8B3BF, hi = light ? 0xFF7A5200 : 0xFFFFE27A, ok = light ? 0xFF0E6B3A : 0xFF9BE7BC;
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        v.setInt(R.id.w_root, "setBackgroundResource", light ? R.drawable.widget_light : R.drawable.widget_dark);
+        v.setOnClickPendingIntent(R.id.w_root, open(c, 31, null));
+        v.removeAllViews(R.id.w_list);
+        // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
+        float z = Math.max(1f, Math.min(1.3f, cf.fontScale));
+        int land = cf.orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
+        int hgt = o == null ? 0 : o.getInt(land, 0);
+        if (hgt <= 0) hgt = 130;
+        boolean tall = hgt >= 124 * z;
+        float left = hgt - 22 - (tall ? 48 : 29) * z;
+
+        // День тижня й дату веде сам Android (TextClock), якщо мова збігається: вони правильні, навіть коли застосунок зупинено
+        boolean own = w != null && !Locale.getDefault().getLanguage().equals(w.optString("lang"));
+        Calendar t = Calendar.getInstance();
+        t.setTimeInMillis(now);
+        JSONArray mo = w == null ? null : w.optJSONArray("mo");
+        String mon = mo == null ? "" : mo.optString(t.get(Calendar.MONTH));
+        int d = t.get(Calendar.DAY_OF_MONTH);
+        boolean en = w != null && "en".equals(w.optString("lang"));
+        int[] all = { R.id.w_day, R.id.w_dayc, R.id.w_date, R.id.w_datec };
+        for (int x : all) v.setViewVisibility(x, View.GONE);
+        if (own) text(v, R.id.w_day, WidgetState.day(w, t), 22 * z, ink); else look(v, R.id.w_dayc, 22 * z, ink);
+        if (tall) { if (own) text(v, R.id.w_date, en ? mon + " " + d : d + " " + mon, 16 * z, mute); else {
+            String fm = en ? "MMMM d" : "d MMMM";
+            v.setCharSequence(R.id.w_datec, "setFormat12Hour", fm);
+            v.setCharSequence(R.id.w_datec, "setFormat24Hour", fm);
+            look(v, R.id.w_datec, 16 * z, mute);
+        } }
+        look(v, R.id.w_time, 26 * z, ink);
+
+        int all1 = st.rows.size(), n = Math.min(all1, 6);
+        float row = 45 * z, foot = 22 * z;
+        while (n > 1 && n * row + (n < all1 ? foot : 0) > left) n--;
+        for (int i = 0; i < n; i++) {
+            WidgetState.Row r = st.rows.get(i);
+            RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
+            text(x, R.id.w_icon, Build.VERSION.SDK_INT < 29 && "🩸".equals(r.icon) ? "💧" : r.icon, 20 * z, ink);
+            text(x, R.id.w_title, r.title, 17 * z, ink);
+            text(x, R.id.w_sub, r.sub, 15 * z, hi);
+            x.setOnClickPendingIntent(R.id.w_row, open(c, 32 + i, r));
+            v.addView(R.id.w_list, x);
+        }
+        if (n > 0) left -= n * row;
+        else {
+            RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
+            x.setViewVisibility(R.id.w_icon, View.GONE);
+            x.setViewVisibility(R.id.w_sub, View.GONE);
+            text(x, R.id.w_title, w == null ? c.getString(R.string.w_open) : w.optString("none"), 17 * z, w == null ? hi : ok);
+            v.addView(R.id.w_list, x);
+            left -= 28 * z;
+        }
+        String f = n < all1 ? w.optString("more") + " " + (all1 - n) : st.next.isEmpty() ? "" : w.optString("next") + " " + st.next;
+        if (f.isEmpty() || n == all1 && n > 0 && left < foot) v.setViewVisibility(R.id.w_next, View.GONE); else text(v, R.id.w_next, f, 15 * z, mute);
+        return v;
+    }
+}

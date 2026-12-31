@@ -43,11 +43,12 @@
 - Копия данных: `backupText`, `backupParse` (берёт только понятное; новую настройку в `DEF` добавлять и сюда), `backupApply`. Настройка по шагам — `S.wiz`, общие с ⚙️ блоки `viewForm`, `pillForm`, `alertForm`. Обучение — `TOURS` и `tour` в `texts.js`: порядок шагов одинаковый. Новый раздел — сразу с уроком. Уроки измерений: `lesArg`, `arg.demo` (пробная запись не сохраняется, история — пример `msDemo`, его нельзя отправить); на `msi` обучение само не предлагается, чтобы не мешать вводу.
 - `app/` — Android (Capacitor 9): `build-www.js` копирует файлы сайта в `www/` и подключает `native.js`. Страница передаёт план и отметки (`nativePlan`, `sync`), дальше Java работает без неё:
   `Plan.java` (когда следующий сигнал, без Android — проверяется `PlanTest`), `Reminders.java` (один ближайший `setAlarmClock`), `AlarmReceiver.java` (сигнал, включение телефона, смена часов), `AlertService.java` (уведомление, звук канала «Будильник», голос, вибрация, вспышка), `MainActivity.java` (показ поверх блокировки).
+- Виджет: `WidgetState.java` (что показать, без Android — `WidgetTest`), `DayWidget.java` (рисует, сам ставит время следующего обновления без пробуждения), настройка `s_w`. Тексты и имена приходят в плане: `w`, `n`, `ic`, `s0`. Правила те же, что в `st()` и `msDue()`: менять вместе. С виджета ничего не отмечать; названия лекарств, записки и результаты измерений на него не выводить.
 - `chime.mp3` лежит и в `app/android/app/src/main/res/raw/`: менять вместе.
 - Камеру в манифест не добавлять: без этого разрешения фото снимается обычной камерой телефона.
 
 ## Новая версия
 1. Вместе поменять: `APP_VERSION` в `index.html`, `V` в `sw.js`, номер версии в README (три языка), раздел `## vN` в `CHANGELOG.md`.
 2. Новый файл сайта добавить в `sw.js`, `app/build-www.js` и `paths` в `.github/workflows/android.yml`.
-3. Тесты: `node tests/run.js` (Playwright + Chromium, около 30 секунд); APK-часть с заглушкой — `(cd app && npm ci && node build-www.js) && node tests/native-test.js`. `PlanTest` запускается в сборке APK.
+3. Тесты: `node tests/run.js` (Playwright + Chromium, около 30 секунд); APK-часть с заглушкой — `(cd app && npm ci && node build-www.js) && node tests/native-test.js`. `PlanTest` и `WidgetTest` запускаются в сборке APK.
 4. Push в `main` → пробная сборка APK и черновик релиза. Эмулятор — workflow «Android emulator test» (вручную или при изменении `tests/android-e2e.*`).

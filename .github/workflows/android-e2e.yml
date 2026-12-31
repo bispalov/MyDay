@@ -48,3 +48,9 @@ jobs:
           note() { local t="$1" f="$2" n=0; [ -s "$f" ] || return 0; split -C 3500 "$f" part_; for x in part_*; do n=$((n+1)); echo "::notice title=$t $n::$(sed 's/%/%25/g' "$x" | sed ':a;N;$!ba;s/\n/%0A/g')"; done; rm -f part_*; }
           note "e2e" e2e.short
           note "logcat" logcat.short
+      - name: Знімки віджета → анотації
+        if: always()
+        run: |
+          # маленькі знімки прямо в анотаціях (base64): видно вигляд без завантаження файлів
+          sudo apt-get install -y -q webp > /dev/null 2>&1 || true
+          for f in e2e-widget e2e-widget2; do [ -s $f.png ] || continue; cwebp -quiet -q 35 -resize 360 0 $f.png -o $f.webp && base64 -w0 $f.webp > $f.b64; split -C 3500 -d $f.b64 p_ || true; n=0; for x in p_*; do n=$((n+1)); [ $n -le 5 ] && echo "::notice title=$f $n::$(cat $x)"; done; rm -f p_*; done

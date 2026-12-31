@@ -8,7 +8,7 @@ adb logcat -c
 adb shell pm grant $PK android.permission.POST_NOTIFICATIONS
 adb shell am start -n $PK/.MainActivity
 sleep 12
-timeout 900 node tests/android-e2e.js > e2e.out 2>&1; echo "exit=$?" >> e2e.out
+timeout 1300 node tests/android-e2e.js > e2e.out 2>&1; echo "exit=$?" >> e2e.out
 adb logcat -d | grep -iE "Capacitor|chromium|Console|FATAL|AndroidRuntime|AlertService|myday" | tail -300 > logcat.out
 cat e2e.out
 grep -q "^exit=0" e2e.out

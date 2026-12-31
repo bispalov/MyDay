@@ -2,6 +2,8 @@ package io.github.bispalov.myday;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -42,6 +44,7 @@ import java.net.URL;
  *  sync {plan, done, snooze} — розклад і відмітки для нагадувань (рядки JSON); test {sec} — пробний сигнал; stopAlert — тиша;
  *  pending і подія "alarm" — яке нагадування відкрило застосунок {kind, date, id};
  *  checks / fix {what} — дозволи, від яких залежать нагадування, і системні вікна, де їх вмикають;
+ *  widget {add} — чи є віджет на екрані {n} і чи вміє телефон додати його кнопкою {can}; add — попросити додати;
  *  saveVoice {data} — запис голосу близького; dial {phone}; share {text, data, mime, name}; saveFile {name, data, mime} — у «Завантаження»;
  *  print {name} — друк сторінки або PDF; getInfo, downloadApk, canInstall, openInstallSettings, install — оновлення.
  */
@@ -153,6 +156,17 @@ public class MyDayNativePlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notif") != PermissionState.GRANTED
             && !ActivityCompat.shouldShowRequestPermissionRationale(getActivity(), Manifest.permission.POST_NOTIFICATIONS)) openNotif();
         call.resolve();
+    }
+
+    @PluginMethod
+    public void widget(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean can = false;
+        try { can = AppWidgetManager.getInstance(getContext()).isRequestPinAppWidgetSupported(); } catch (Exception ignored) { }
+        if (can && call.getBoolean("add", false)) can = AppWidgetManager.getInstance(getContext()).requestPinAppWidget(new ComponentName(getContext(), DayWidget.class), null, null);
+        r.put("n", DayWidget.ids(getContext()).length);
+        r.put("can", can);
+        call.resolve(r);
     }
 
     @PluginMethod

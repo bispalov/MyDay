@@ -33,6 +33,7 @@ final class Reminders {
     static void schedule(Context c) {
         Plan.Hit h = next(c, System.currentTimeMillis());
         if (h == null) manager(c).cancel(pending(c, RC_NEXT, new Plan.Hit())); else set(c, RC_NEXT, h);
+        DayWidget.update(c);
     }
 
     /** Після ввімкнення телефона: якщо він був вимкнений у час прийому, за хвилину нагадати про останнє пропущене. */

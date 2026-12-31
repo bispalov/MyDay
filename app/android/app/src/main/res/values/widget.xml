@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_desc">День, дата, невідмічені таблетки й вимірювання</string>
+    <string name="w_open">Відкрийте застосунок «Мій день»</string>
+    <string name="w_ex1">8:00 Таблетки, Ранок</string>
+    <string name="w_ex2">Пора прийняти</string>
+    <string name="w_ex3">Далі: 20:00 Таблетки, Вечір</string>
+</resources>
