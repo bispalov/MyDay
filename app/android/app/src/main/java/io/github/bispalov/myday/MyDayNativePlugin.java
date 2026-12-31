@@ -12,6 +12,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.PowerManager;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
@@ -41,7 +43,7 @@ import java.net.URL;
  *  pending і подія "alarm" — яке нагадування відкрило застосунок {kind, date, id};
  *  checks / fix {what} — дозволи, від яких залежать нагадування, і системні вікна, де їх вмикають;
  *  saveVoice {data} — запис голосу близького; dial {phone}; share {text, data, mime, name}; saveFile {name, data, mime} — у «Завантаження»;
- *  getInfo, downloadApk, canInstall, openInstallSettings, install — оновлення.
+ *  print {name} — друк сторінки або PDF; getInfo, downloadApk, canInstall, openInstallSettings, install — оновлення.
  */
 @CapacitorPlugin(name = "MyDayNative", permissions = { @Permission(alias = "notif", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class MyDayNativePlugin extends Plugin {
@@ -217,6 +219,18 @@ public class MyDayNativePlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void print(PluginCall call) {
+        String name = call.getString("name", "MyDay");
+        getActivity().runOnUiThread(() -> {
+            try {
+                PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                pm.print(name, getBridge().getWebView().createPrintDocumentAdapter(name), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        });
     }
 
     @PluginMethod

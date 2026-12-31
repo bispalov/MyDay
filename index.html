@@ -116,6 +116,16 @@ a{color:var(--hit)}
 #tourBox{position:fixed;z-index:41;left:50%;transform:translateX(-50%);width:min(94vw,520px);max-height:80vh;overflow:auto;background:#151C24;color:#EEF2F5;border:3px solid #F2B705;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 #tourBox .tn{font-size:calc(15px*var(--ts,1));color:#A8B3BF}#tourBox .tq{font-size:calc(clamp(17px,5vw,21px)*var(--ts,1))}
 #tourBox button{color:#EEF2F5;background:#1E293B;border-color:#64748B;min-height:56px;font-size:calc(clamp(15px,4.4vw,19px)*var(--ts,1))}#tourBox .go{color:#9BE7BC;border-color:#9BE7BC}
+/* измерения */
+.msI .ico{width:72px;height:72px;color:var(--hit)}.tile .i svg.ico{width:36px;height:36px}
+.mon{align-self:center;width:min(100%,250px);background:var(--card2);border:3px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px}.mon div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:3px solid transparent;border-radius:10px;padding:0 10px;color:var(--mute)}.mon span{font-size:15px}.mon b{font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}.mon .on{border-color:var(--hi);color:var(--hit)}
+.num{align-self:center;min-width:150px;min-height:64px;text-align:center;font-size:46px;line-height:60px;font-weight:800;border-bottom:4px solid var(--hi);white-space:pre}.big2{font-size:min(calc(46px*var(--ts,1)),14vw)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:420px;align-self:center}.keys button{min-height:62px;font-size:30px;border-width:3px;padding:0}
+.avg{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px*var(--ts,1)),1fr))}.avg .card{padding:10px 6px;gap:2px}
+.chart{--ca:#3987e5;--cb:#d95926;padding:10px}[data-theme=light] .chart{--ca:#2a78d6;--cb:#eb6834}.chart svg{width:100%;display:block}.chart text{font-size:12px;font-weight:500;fill:var(--mute)}.chart .gr{stroke:var(--line)}.chart .lm{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}.chart polyline{fill:none;stroke-width:2;stroke-linejoin:round}.chart .la{stroke:var(--ca)}.chart .lb{stroke:var(--cb)}.chart .da{fill:var(--ca)}.chart .db{fill:var(--cb)}
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:calc(16px*var(--ts,1))}.lg i{width:14px;height:14px;flex:none}.lg .ka{background:var(--ca);border-radius:50%}.lg .kb{background:var(--cb)}.lg .kl{height:0;width:22px;border-top:2px dashed var(--mute)}.lg span{margin-right:8px}
+.msDt{margin-top:10px}#print{display:none}
+@media print{html,body{height:auto;overflow:visible;background:#fff;color:#000;font-size:12pt}body{display:block;padding:0}body>*{display:none!important}body>#print{display:block!important}#print h1{font-size:16pt;margin-bottom:8pt}#print p{margin:4pt 0}#print table{border-collapse:collapse;width:100%;margin:10pt 0}#print th,#print td{border:1px solid #888;padding:3pt 6pt;text-align:center;font-size:11pt}#print tr{break-inside:avoid}#print .chart{--ca:#2a78d6;--cb:#eb6834;--mute:#333;--line:#ccc;background:#fff;border:0;max-width:150mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(max-width:300px){#closeW{font-size:calc(14px*var(--ts,1))!important;padding:4px 6px!important}header{gap:4px;padding:5px}header button,header .logo{width:44px;flex-basis:44px}.g3 button,.wk button{padding-inline:2px}}
 @media(min-width:700px){main>*,#bar{width:100%;max-width:640px;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){#hold.on{transition:none}}
@@ -148,13 +158,15 @@ const DEF={lang:defLang,theme:'dark',txt:'m',lock:true,ready:false,pillsOn:false
   acts:[['eat','🍲'],['walk','🚶'],['ex','🗣'],['call','📞'],['guest','👪'],['photo','📷'],['light','💡',3],['iron','iron',3],['stove','🔥',3],['window','🪟',3],['door','🚪',3],['water','🚰',3,0]].map(([id,i,old=0,on=1])=>({id,i,old,on,ph:0,star:0})),
   lists:[{id:'bed',i:'🌙',acts:['stove','iron','window','door','light'],on:1,star:0},{id:'out',i:'🧥',acts:['stove','iron','window','light','door'],on:1,star:0,take:1}],
   // Взять с собой: on — брать всегда; остальные можно добавить к отдельному делу (evs[].th). Фото вещи — в базе, ключ th.<id>
-  things:[['wallet','👛',1],['keys','🔑',1],['phone','📱',1],['glasses','👓',0],['docs','📄',0],['umbrella','☂️',0]].map(([id,i,on])=>({id,i,on}))};
+  things:[['wallet','👛',1],['keys','🔑',1],['phone','📱',1],['glasses','👓',0],['docs','📄',0],['umbrella','☂️',0]].map(([id,i,on])=>({id,i,on})),
+  // Измерения: tms — когда напоминать, two — второе измерение подряд, lim — границы со слов врача [верхнее выше, ниже, нижнее выше, ниже], 0 — нет
+  ms:[{id:'bp',on:0,tms:['07:30','19:30'],days:[1,1,1,1,1,1,1],two:0,lim:[0,0,0,0],note:'',since:0}]};
 let set=JSON.parse(JSON.stringify(Object.assign({},DEF,LS.get('set',{}))));set.al=Object.assign({},DEF.al,set.al);set.fill=Object.assign({},DEF.fill,set.fill);
 // uid — чьи это данные: по нему копия узнаёт «свой» телефон. askTo — см. backupApply
 const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 set.lists.forEach(l=>{if(l.take==null)l.take=l.id==='out'?1:0});   // до версии 4 поля не было
 if(!set.uid){set.uid=newUid();if(LS.get('set',null))LS.set('set',set)}
-let log=LS.get('log',{}),dlog=LS.get('day',{}),snz=LS.get('snz',{}),evd=LS.get('evd',{});
+let log=LS.get('log',{}),dlog=LS.get('day',{}),mlog=LS.get('ms',[]),snz=LS.get('snz',{}),evd=LS.get('evd',{});
 const L=()=>T[set.lang],f=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]??''),lc=s=>s.charAt(0).toLowerCase()+s.slice(1),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const save=()=>{LS.set('set',set);sync()},saveLog=()=>{LS.set('log',log);LS.set('snz',snz);sync()};
 let toastT;function toast(s,ms=3000){const e=$('#toast');e.textContent=s;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
@@ -190,7 +202,7 @@ function items(){const t=new Date(),k=key(t),y=key(day(t,-1)),r=plan(k).map(s=>(
 function nextPill(){const t=new Date();for(let i=0;i<8;i++){const k=key(day(t,i));for(const s of plan(k)){const x=st(k,s);if(x==='wait'||x==='early')return{k,s,i}}}return null}
 const nextTxt=n=>!n?'':(n.i===0?L().todayL+', ':n.i===1?L().tomorrow+', ':L().wd[kd(n.k).getDay()]+', ')+tmS(n.s.tm);
 function setMark(k,id,s){const o=log[k]||(log[k]={});if(s)o[id]={s,at:Date.now()};else delete o[id];delete snz[k+'|'+id];saveLog()}
-function prune(){const a=key(day(new Date(),-190)),b=key(day(new Date(),-60));for(const k in log)if(k<a)delete log[k];for(const k in dlog)if(k<b){dlog[k].forEach(e=>e.ph&&DB.del(e.ph));delete dlog[k]}const c=key(day(new Date(),-2));for(const k in snz)if(k<c)delete snz[k];for(const k in evd)if(k<c)delete evd[k];LS.set('evd',evd)}
+function prune(){const a=key(day(new Date(),-190)),b=key(day(new Date(),-60));for(const k in log)if(k<a)delete log[k];for(const k in dlog)if(k<b){dlog[k].forEach(e=>e.ph&&DB.del(e.ph));delete dlog[k]}const c=key(day(new Date(),-2));for(const k in snz)if(k<c)delete snz[k];for(const k in evd)if(k<c)delete evd[k];LS.set('evd',evd);const y=+day(new Date(),-400);if(mlog.some(e=>e.at<y)){mlog.forEach(e=>e.at<y&&e.ph&&DB.del(e.ph));mlog=mlog.filter(e=>e.at>=y);LS.set('ms',mlog)}}
 const evsOn=k=>set.evs.filter(e=>e.date?e.date===k:e.days[kd(k).getDay()]).sort((a,b)=>a.tm<b.tm?-1:1);
 // Дела с сигналом заранее (al, минут): от сигнала до начала дела, пока не нажали «Понятно». Завтрашние — для дел сразу после полуночи
 function evSoon(){const n=new Date(),R=[];[0,1].forEach(i=>{const k=key(day(n,i));evsOn(k).forEach(e=>{const a=+at(k,e.tm);if(e.al&&!evd[k+'|'+e.id]&&n<a&&n>=a-e.al*MIN)R.push({k,e})})});return R}
@@ -202,11 +214,11 @@ const fillDue=()=>{const t=new Date(),k=key(t);return set.pillsOn&&set.fill.on&&
 function nativePlan(){const t=L();return{rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
   slots:!set.pillsOn?[]:set.slots.map(s=>({id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
     b:t.wd.map((w,i)=>set.src==='box'?t.open+' '+cap(w)+', '+sName(s):(s.note||t.first)),at:f(t.askT,{p:sPills(s)}),ab:set.src==='box'?t.askBox.replace(/:$/,''):t.askQ})),
-  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})),
+  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]})))),
   fill:set.pillsOn&&set.fill.on?{day:set.fill.day,tm:set.fill.tm,t:t.fill,b:t.fillT}:null,test:{t:t.testT,b:t.testB}}}
 function sync(){if(!window.NATIVE)return;const done=[];for(let i=-2;i<2;i++){const k=key(day(new Date(),i));for(const id in log[k]||{})if(id!=='_p')done.push(k+'|'+id)}done.push(...Object.keys(evd));
   NATIVE.plugin.sync({plan:JSON.stringify(nativePlan()),done:JSON.stringify(done),snooze:JSON.stringify(snz)}).catch(()=>{})}
-function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
+function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
 const pillNow=()=>items().find(x=>x.st==='due');
 function openSlot(k,id){const s=(plan(k)||[]).find(x=>x.id===id)||slot(id);if(!s){go('main');return}const x=st(k,s);
   if(x==='due'||x==='early'||x==='late')go('rem',{k,id});else if(x==='ask')go('ask',{k,id});else if(x==='left')go('left',{k,id});else go('pills')}
@@ -221,14 +233,16 @@ async function webAlert(txt){hush();const play=u=>new Promise(r=>{snd=new Audio(
   if(set.al.mel)await play('chime.mp3');if(set.al.own){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice)speak(txt)}
 
 /* ======================= Экраны и «Назад» ======================= */
-const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',slot:'s_p',event:'s_e'};
+const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_l',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_ms:'set',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
 let scr='main',arg={},prev='main';
 const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||/^s_/.test(s);
-// После отметки «выпито» — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
-let homeT;function homeSoon(){clearTimeout(homeT);if(scr!=='done')return;homeT=setTimeout(()=>{if(scr!=='done')return;let y=false;try{y=speechSynthesis.speaking}catch(_){}if(y||document.hidden||!$('#modal').hidden)homeSoon();else go('main')},15000)}
-['pointerdown','keydown','wheel','touchmove'].forEach(e=>document.addEventListener(e,()=>{if(scr==='done')homeSoon()},{capture:true,passive:true}));
-function go(s,a){tourEnd();if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;homeSoon();tourSchedule()}
+// После отметки «выпито» или записи измерения — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
+const homeOk=()=>scr==='done'||scr==='msd'&&arg.auto;
+let homeT;function homeSoon(){clearTimeout(homeT);if(!homeOk())return;homeT=setTimeout(()=>{if(!homeOk())return;let y=false;try{y=speechSynthesis.speaking}catch(_){}if(y||document.hidden||!$('#modal').hidden)homeSoon();else go('main')},15000)}
+['pointerdown','keydown','wheel','touchmove'].forEach(e=>document.addEventListener(e,()=>{if(homeOk())homeSoon()},{capture:true,passive:true}));
+function go(s,a){tourEnd();if(scr==='msi'&&!arg.e&&arg.v&&(s==='rem'||s==='ask'))DRAFT={id:arg.id,v:arg.v,n:arg.n,t:Date.now()};if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;homeSoon();tourSchedule()}
 function back(){if(tourEnd())return true;if(!$('#modal').hidden){closeModal();return true}if(scr==='main')return false;hush();if(scr==='wiz'){if(WZ.n>0){WZ.n--;render();$('#main').scrollTop=0}else wizLeave();return true}
+  if(scr==='msi'&&arg.n>0){arg.n--;arg.err='';render();return true}
   if(arg.b){go(arg.b,arg.ba);return true}
   go(scr==='slot'&&WZ?'wiz':scr==='rem'&&arg.demo&&isSet(prev)?prev:PARENT[scr]||'main');return true}
 window.appBack=back;
@@ -274,18 +288,18 @@ S.main=m=>{const t=L(),n=new Date(),p=partOf(n);head(t.today,{logo:1});const say
     if(x.st==='due'||x.st==='late'){open++;add('hi','💊',P,t.dueTile,()=>go('rem',a))}
     else if(x.st==='ask'){open++;add('hi','❔',P,t.askTile,()=>go('ask',a))}
     else if(x.st==='left'){open++;add('no','✋',P,t.leftTile,()=>go('left',a))}});
-  const ES=evSoon();ES.forEach(({k,e})=>add('hi',e.i,f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),e.tk?t.tk.tile:t.tk.tile0,()=>go('evr',{k,id:e.id})));
+  msDue().forEach(({k,id,x})=>add('hi',ico(MK[x.id].i),msN(x.id),t.ms.tile,()=>go('msr',{k,id})));const ES=evSoon(),MS=msDue().length;ES.forEach(({k,e})=>add('hi',e.i,f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),e.tk?t.tk.tile:t.tk.tile0,()=>go('evr',{k,id:e.id})));
   const done=I.filter(x=>['ok','empty','no'].includes(x.st)).sort((a,b)=>mark(a.k,a.s.id).at-mark(b.k,b.s.id).at).pop();
   if(done){const a=mark(done.k,done.s.id),x=done.st==='ok'?'✓ '+f(t.took,{t:hm(a.at)}):done.st==='empty'?'✓ '+t.emptyM:t.skipM;const b=tile(done.st==='no'?'':'ok','💊',sPills(done.s),x,()=>go('pills'));say.push(sPills(done.s)+'. '+x.replace('✓ ','')+'.');
     if(!open){b.querySelector('.b').append(h('div','',t.notNow));say.push(t.notNow+'.')}m.append(b)}
   // Дальше: ближайшие дела и приёмы на сегодня
-  const k=key(n),up=[...I.filter(x=>x.st==='wait'||x.st==='early').map(x=>({tm:x.s.tm,i:'💊',x:sPills(x.s),fn:()=>x.st==='early'?go('rem',{k:x.k,id:x.s.id}):go('pills')})),...evsOn(k).filter(e=>at(k,e.tm)>n&&!ES.some(x=>x.e===e)).map(e=>({tm:e.tm,i:e.i,x:e.t,fn:()=>go('day')}))].sort((a,b)=>a.tm<b.tm?-1:1);
-  up.slice(0,open||ES.length?1:2).forEach((u,i)=>add('',u.i,i?t.then:t.next,u.x+' '+t.at+' '+tmS(u.tm),u.fn));
+  const k=key(n),up=[...I.filter(x=>x.st==='wait'||x.st==='early').map(x=>({tm:x.s.tm,i:'💊',x:sPills(x.s),fn:()=>x.st==='early'?go('rem',{k:x.k,id:x.s.id}):go('pills')})),...evsOn(k).filter(e=>at(k,e.tm)>n&&!ES.some(x=>x.e===e)).map(e=>({tm:e.tm,i:e.i,x:e.t,fn:()=>go('day')})),...msSlots(k).filter(z=>at(k,z.tm)>n&&!evd[k+'|'+z.id]).map(z=>({tm:z.tm,i:ico(MK[z.x.id].i),x:t.ms.plan[z.x.id],fn:()=>go('ms',{id:z.x.id})}))].sort((a,b)=>a.tm<b.tm?-1:1);
+  up.slice(0,open||ES.length||MS?1:2).forEach((u,i)=>add('',u.i,i?t.then:t.next,u.x+' '+t.at+' '+tmS(u.tm),u.fn));
   if(set.pillsOn&&!open&&!I.some(x=>x.st==='wait'||x.st==='early')){const q=nextPill();if(q&&q.i>0)add('','💊',I.length?t.noMore:t.noPillsToday,t.nextP+' '+nextTxt(q),()=>go('pills'))}
   if(fillDue())m.append(tile('hi','🔁','',t.fillT,fillAsk));
-  if(window.NATIVE&&CHK.bad&&(set.pillsOn||set.evs.some(e=>e.al)))m.append(tile('hi','🔔','',t.cBadTile,()=>toast(t.hold)));
+  if(window.NATIVE&&CHK.bad&&(set.pillsOn||set.evs.some(e=>e.al)||msOn().length))m.append(tile('hi','🔔','',t.cBadTile,()=>toast(t.hold)));
   if(UPD.a)m.append(tile('','🔄','',t.upd_tile+' ('+UPD.n+')',updOffer));
-  if(set.acts.some(a=>a.on)||set.lists.some(l=>l.on))m.append(Object.assign(B('big','➕ '+t.mk.t,()=>go('mark')),{id:'markB'}));
+  if(set.acts.some(a=>a.on)||set.lists.some(l=>l.on)||msOn().length)m.append(Object.assign(B('big','➕ '+t.mk.t,()=>go('mark')),{id:'markB'}));
   const ST=starred();if(ST.length){const g=h('div','acts');ST.forEach(a=>{g.append(actTile(a,'main'));say.push(actName(a)+': '+actWhen(a)+'.')});m.append(g)}
   m.append(Object.assign(B('big','📒 '+t.was,()=>go('day')),{id:'wasB'}));sayTxt=say.join(' ')};
 function fillAsk(){const t=L();modal(h('h2','ttl hic','🔁 '+t.fillT),B('big go','✓ '+t.fillDone,()=>{set.fill.done=key(new Date());save();closeModal();render()}),B('quiet',t.close,closeModal))}
@@ -356,7 +370,7 @@ async function share(text,img){try{if(window.NATIVE){await NATIVE.plugin.share({
 /* ---- ✓ Отметить: дела и проверки ----
    Плитка сразу отвечает «когда в последний раз»; отметка — только в карточке, чтобы, посмотрев, не отметить случайно.
    Отметка не доказывает, что утюг выключен сейчас: всегда показываем, когда отмечено, а старую — «давно, проверьте». */
-const SVG={iron:'<path d="M4 25c1-8 7-12 15-12h10l3 12z"/><path d="M13 13c0-4 3-6 7-6h8v6"/><path d="M4 30h28"/>','🪟':'<rect x="5" y="4" width="26" height="28" rx="2"/><path d="M18 4v28M5 18h26"/>'};
+const SVG={bp:'<path d="M18 31C9 25 4 19 4 13a7.5 7.5 0 0 1 14-3.500A7.500 7.500 0 0 1 32 13c0 6-5 12-14 18z"/><path d="M4 18h8l3-6 5 11 3-5h9"/>',iron:'<path d="M4 25c1-8 7-12 15-12h10l3 12z"/><path d="M13 13c0-4 3-6 7-6h8v6"/><path d="M4 30h28"/>','🪟':'<rect x="5" y="4" width="26" height="28" rx="2"/><path d="M18 4v28M5 18h26"/>'};
 function ico(i){if(!SVG[i])return h('span','ico',i);const e=h('span');e.innerHTML='<svg class="ico" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SVG[i]+'</svg>';return e.firstChild}
 const act=id=>set.acts.find(a=>a.id===id),lst=id=>set.lists.find(l=>l.id===id);
 const actName=a=>a.t||L().logK[a.id]||L().mk.lists[a.id]||a.id,entName=e=>e.t||actName(act(e.k)||lst(e.k)||{id:e.k}),entIco=e=>ico(e.i||(e.k==='take'?TAKE:act(e.k)||lst(e.k)||DEF.acts.find(a=>a.id===e.k)||{i:'⭐'}).i);
@@ -385,11 +399,12 @@ function whenTxt(x){const t=L(),n=Date.now(),mi=Math.floor((n-x.at)/MIN);if(mi<1
 function actState(a){const x=lastEnt(a.id);if(!x)return'';return a.old?(Date.now()-x.at<a.old*60*MIN?'ok':'old'):x.k===key(new Date())?'ok':''}
 const actWhen=a=>{const x=lastEnt(a.id);return!x?L().mk.none:(actState(a)==='old'?L().mk.long+': ':'')+whenTxt(x)};
 function actTile(a,b){const st=actState(a),e=h('button','act '+st,ico(a.i),h('span','',actName(a)),h('span','s',(st==='ok'?'✓ ':'')+actWhen(a)),()=>lst(a.id)?go('list',{id:a.id,b}):go('act',{id:a.id,b}));e.type='button';e.dataset.a=a.id;return e}
-const actSig=()=>(scr==='main'?starred():['mark','act','list'].includes(scr)?[...set.acts,...set.lists]:[]).map(actWhen).join();
+const actSig=()=>(scr==='mark'?msOn().map(x=>msLast(x.id)).filter(Boolean).map(msWhen).join():'')+(scr==='main'?starred():['mark','act','list'].includes(scr)?[...set.acts,...set.lists]:[]).map(actWhen).join();
 S.mark=m=>{const t=L(),A=set.acts.filter(a=>a.on),Q=set.lists.filter(l=>l.on&&(l.take||l.acts.some(act)));head(t.mk.t);sayTxt='';
   if(Q.length){const g=h('div','acts');g.id='lists';Q.forEach(l=>g.append(actTile(l,'mark')));m.append(h('p','mut',t.mk.listsT),g)}
   if(A.length){const g=h('div','acts');g.id='acts';A.forEach(a=>{g.append(actTile(a,'mark'));sayTxt+=actName(a)+': '+actWhen(a)+'. '});m.append(h('p','mut',t.mk.actsT),g)}
-  if(!A.length&&!Q.length)m.append(h('p','ct mut',t.nothing))};
+  const X=msOn();if(X.length){const g=h('div','acts');g.id='msT';X.forEach(x=>{const z=msLast(x.id),td=z&&key(new Date(z.at))===key(new Date()),e=h('button','act'+(td?' ok':''),ico(MK[x.id].i),h('span','',msN(x.id)),h('span','s',z?msTxt(z):t.ms.none),z?h('span','s',msWhen(z)):null,()=>go('ms',{id:x.id}));e.type='button';e.dataset.a=x.id;g.append(e);sayTxt+=msN(x.id)+': '+(z?msFull(z)+', '+msWhen(z):t.ms.none)+'. '});m.append(h('p','mut',t.ms.t),g)}
+  if(!A.length&&!Q.length&&!X.length)m.append(h('p','ct mut',t.nothing))};
 S.act=m=>{const t=L(),a=act(arg.id);if(!a){go('mark');return}const x=lastEnt(a.id),st=actState(a);head(t.mk.t);
   const c=h('div','ct');c.append(ico(a.i));m.append(c,h('h2','ttl',actName(a)));sayTxt=actName(a)+'. ';
   m.append(h('div','card '+(st==='ok'?'ok':st==='old'?'hi':''),h('p','mut',t.mk.last),h('p',st==='ok'?'okc':'',x?(st==='ok'?'✓ ':'')+whenTxt(x):t.mk.none)));sayTxt+=t.mk.last+' '+(x?whenTxt(x):t.mk.none)+'. ';
@@ -424,6 +439,8 @@ S.day=m=>{const t=L(),o=arg.o||0,n=new Date(),k=key(day(n,o)),now=pad(n.getHours
     R.push({tm:x==='ok'&&same?pad(new Date(a.at).getHours())+':'+pad(new Date(a.at).getMinutes()):s.tm,i:'💊',x:sPills(s)+(x==='ok'?': ✓':x==='empty'?': '+t.emptyS:x==='no'?': '+t.hK.no:x==='ask'||x==='left'?': '+t.notMarked:''),c:d?'okc':x==='ask'||x==='left'?'hic':'',fn:()=>o===0&&openSlot(k,s.id)})});
   evsOn(k).forEach(e=>R.push({tm:e.tm,i:e.i,x:e.t+(e.al?' 🔔':''),fn:e.al||e.tk?()=>go('evr',{k,id:e.id,b:'day',ba:{o}}):null}));
   (dlog[k]||[]).forEach(e=>R.push({tm:e.tm,i:entIco(e),x:'✓ '+entName(e),ph:e.ph,fn:()=>delLog(k,e)}));
+  mlog.filter(e=>key(new Date(e.at))===k).forEach(e=>R.push({tm:pad(new Date(e.at).getHours())+':'+pad(new Date(e.at).getMinutes()),i:ico(MK[e.k].i),x:msN(e.k)+': '+msTxt(e),fn:()=>go('msh',{id:e.k,b:'day',ba:{o}})}));
+  msSlots(k).filter(z=>+at(k,z.tm)>+n&&!evd[k+'|'+z.id]).forEach(z=>R.push({tm:z.tm,i:ico(MK[z.x.id].i),x:t.ms.plan[z.x.id]+' 🔔'}));
   R.sort((a,b)=>a.tm<b.tm?-1:a.tm>b.tm?1:0);const w=h('div','evl');let cut=o!==0;sayTxt=cap(t.wd[kd(k).getDay()])+', '+dd(kd(k))+'. ';
   R.forEach(r=>{if(!cut&&r.tm>now){cut=true;w.append(h('p','hic',f(t.nowIs,{t:hm(n)})));sayTxt+=f(t.nowIs,{t:hm(n)})+' '}
     const b=h(r.fn?'button':'div','ev '+(r.c||'')+(o===0&&r.tm>now?' fut':''),h('span','t',tmS(r.tm)),h('span','e',r.i),h('span','x',r.x),r.fn);
@@ -432,6 +449,93 @@ S.day=m=>{const t=L(),o=arg.o||0,n=new Date(),k=key(day(n,o)),now=pad(n.getHours
   if(o===0)m.append(h('div','sp'),Object.assign(B('big','➕ '+t.mk.t,()=>go('mark')),{id:'markB'}));if(arg.nw){m.append(B('','🏠 '+t.home,()=>go('main')));sayTxt=t.logged+': '+entName(arg.nw)+'.'}};
 function delLog(k,e){const t=L(),c=[h('h2','ttl',entName(e)+', '+tmS(e.tm))];if(e.ph){const i=h('img','pic');i.alt='';DB.get(e.ph).then(v=>{if(v)i.src=v});c.push(i)}
   modal(...c,h('p','ct',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{dropLog(e);closeModal();render()})))}
+
+/* ---- 📈 Измерения ----
+   Приложение только записывает числа: не оценивает их и ничего не советует. Границы и записка — слова врача, их вписывает близкий (lim, note).
+   MK — виды измерений: поля по порядку ввода, min/max отсекают только явные опечатки; opt — можно пропустить. Новый вид — строка здесь и названия в T.ms.k. */
+const MK={bp:{i:'bp',F:[{k:'a',min:50,max:290},{k:'b',min:25,max:190},{k:'p',min:25,max:230,opt:1}],bad:v=>v.b!=null&&v.a<=v.b}};
+const msOf=id=>set.ms.find(x=>x.id===id),msOn=()=>set.ms.filter(x=>x.on&&MK[x.id]),msN=id=>L().ms.k[id],msId=(x,tm)=>'ms'+x.id+tm.replace(':','');
+const msWin=120*MIN;   // сколько ждать измерения после назначенного времени
+const msSlots=k=>msOn().flatMap(x=>x.days[kd(k).getDay()]?x.tms.map(tm=>({x,tm,k,id:msId(x,tm)})):[]).filter(z=>+at(z.k,z.tm)>=(z.x.since||0));
+const msDue=()=>{const n=Date.now(),t=new Date();return[key(day(t,-1)),key(t)].flatMap(msSlots).filter(z=>{const a=+at(z.k,z.tm);return n>=a&&n<a+msWin&&!evd[z.k+'|'+z.id]})};
+const msTxt=e=>e.a==null?'📷 '+L().ms.noNum:e.a+'/'+e.b,msFull=e=>e.a==null?L().ms.noNum:f(L().ms.say,{a:e.a,b:e.b})+(e.p?', '+L().ms.f.p.toLowerCase()+' '+e.p:'');
+const msLast=id=>{const n=Date.now()+MIN;return mlog.filter(e=>e.k===id&&e.at<=n).pop()},msWhen=e=>whenTxt({k:key(new Date(e.at)),at:e.at});
+const msStore=()=>{mlog.sort((a,b)=>a.at-b.at);return LS.set('ms',mlog)};
+// Любая запись закрывает назначенное время: от часа до него и пока оно ждёт
+function msClose(id){const n=Date.now(),t=new Date();[key(day(t,-1)),key(t),key(day(t,1))].flatMap(msSlots).forEach(z=>{const a=+at(z.k,z.tm);if(z.x.id===id&&n>=a-60*MIN&&n<a+msWin){evd[z.k+'|'+z.id]=1;delete snz[z.k+'|'+z.id]}});LS.set('evd',evd);saveLog()}
+function msDel(e){mlog=mlog.filter(x=>x!==e);if(e.ph)DB.del(e.ph);msStore()}
+const msOut=e=>{const l=(msOf(e.k)||{}).lim||[];return e.a!=null&&!!(l[0]&&e.a>l[0]||l[1]&&e.a<l[1]||l[2]&&e.b>l[2]||l[3]&&e.b<l[3])};
+/* Напоминание */
+S.msr=m=>{const t=L(),{k,id}=arg,z=msSlots(k).find(x=>x.id===id);if(!z||evd[k+'|'+id]){go('main');return}const x=z.x,q=t.ms;head(q.t);
+  const ti=q.time[x.id];m.append(h('div','ct msI',ico(MK[x.id].i)),h('h2','ttl hic',ti),h('p','ct',q.rest[x.id]));sayTxt=ti+'. '+q.rest[x.id];
+  const w=h('div','card',h('p','ct',cap(t.wd[kd(k).getDay()])+', '+tmS(z.tm)));m.append(w,h('div','sp'),Object.assign(B('big go','✏️ '+q.put,()=>{hush();go('msi',{id:x.id})}),{id:'msPut'}),
+    B('quiet','⏰ '+t.snooze,()=>{hush();snz[k+'|'+id]=Date.now()+10*MIN;saveLog();toast(t.snoozed);go('main')}),B('quiet',q.skip,()=>{hush();evd[k+'|'+id]=1;LS.set('evd',evd);delete snz[k+'|'+id];saveLog();go('main')}))};
+/* Последнее значение */
+S.ms=m=>{const t=L(),q=t.ms,id=arg.id||'bp',e=msLast(id);if(!msOf(id)){go('main');return}head(msN(id));
+  m.append(h('div','ct msI',ico(MK[id].i)),h('div','card',h('p','ct mut',q.last),h('p','ttl',e?msTxt(e):q.none),e?h('p','ct',msWhen(e)):null));sayTxt=msN(id)+'. '+q.last+' '+(e?msFull(e)+', '+msWhen(e):q.none)+'.';
+  m.append(h('div','sp'),Object.assign(B('big go','✏️ '+q.put,()=>go('msi',{id})),{id:'msPut'}),Object.assign(B('big','📈 '+q.hist,()=>go('msh',{id})),{id:'msHist'}))};
+/* Ввод: одно число на экран; рисунок тонометра показывает, какое */
+// Напоминание о таблетках прервало ввод — вернувшись, продолжить с того же места
+let DRAFT=null;
+S.msi=m=>{const t=L(),q=t.ms,A=arg,id=A.id,K=MK[id],F=K.F;if(!A.v&&!A.e&&DRAFT&&DRAFT.id===id&&Date.now()-DRAFT.t<15*MIN){A.v=DRAFT.v;A.n=DRAFT.n}DRAFT=null;A.n=A.n||0;A.v=A.v||{};head(msN(id));const e0=A.e&&mlog.find(e=>e.at===A.e),fld=F[A.n];
+  const mon=h('div','mon');mon.setAttribute('aria-hidden','true');F.forEach((x,i)=>mon.append(h('div',i===A.n?'on':'',h('span','',q.dev[x.k]),h('b','',A.v[x.k]||(i<A.n?'–':'···')))));
+  if(!fld){const e={a:+A.v.a,b:+A.v.b,p:+A.v.p||0};m.append(h('p','ct',q.chk),h('h2','ttl big2 hic',e.a+' / '+e.b));if(e.p)m.append(h('p','ttl',q.f.p+' '+e.p));sayTxt=msFull(e)+'. '+q.chk;
+    m.append(h('div','sp'),Object.assign(B('big go','✓ '+q.yes,()=>{hush();let e1=e0;if(!e1){e1={k:id,at:Date.now()};mlog.push(e1)}e1.a=e.a;e1.b=e.b;if(e.p)e1.p=e.p;else delete e1.p;
+      if(!msStore()){if(!e0)mlog=mlog.filter(x=>x!==e1);toast(t.bk.fail,5000);return}if(e0){toast('✓ '+t.saved);go('msh',{id});return}msClose(id);go('msd',{at:e1.at,two:A.two})}),{id:'msYes'}),Object.assign(B('big','✏️ '+q.fix,()=>{A.n=0;A.v={};render()}),{id:'msFix'}));return}
+  m.append(h('h2','ttl hic',q.f[fld.k]),h('p','ct mut',q.hint[fld.k]));sayTxt=q.f[fld.k]+'. '+q.hint[fld.k];
+  if(e0&&e0.ph){const i=h('img','pic');i.alt='';i.style.maxHeight='26vh';DB.get(e0.ph).then(v=>v?i.src=v:i.remove());m.append(i)}else m.append(mon);
+  const cur=A.v[fld.k]||'',out=h('div','num',cur||' ');out.id='msNum';out.setAttribute('aria-live','polite');m.append(out);
+  const err=h('p','ct noc',A.err||'');err.id='msErr';err.hidden=!A.err;m.append(err);
+  const type=d=>{const s=(A.v[fld.k]||'')+d;A.err='';if(s.length<=3&&s!=='0')A.v[fld.k]=s;render()};
+  const next=()=>{const v=+A.v[fld.k]||0;if(!v&&fld.opt){delete A.v[fld.k]}else{const b={};F.forEach((x,i)=>{if(i<=A.n&&A.v[x.k])b[x.k]=+A.v[x.k]});if(v<fld.min||v>fld.max||K.bad(b)){A.err=!v?q.empty:v>=fld.min&&v<=fld.max?q.swap:q.odd;hush();speak(A.err);render();return}}A.err='';A.n++;render();$('#main').scrollTop=0};
+  const g=h('div','keys');'123456789'.split('').forEach(d=>g.append(B('',d,()=>type(d))));g.append(Object.assign(B('quiet','⌫',()=>{A.err='';A.v[fld.k]=(A.v[fld.k]||'').slice(0,-1);render()},q.bs),{id:'msBs'}),B('','0',()=>type('0')),Object.assign(B('go','✓',next,t.wz.next),{id:'msNext'}));m.append(g);
+  if(fld.opt)m.append(Object.assign(B('quiet',q.noP,()=>{delete A.v[fld.k];A.err='';A.n++;render()}),{id:'msNoP'}));
+  if(!A.n&&!e0)m.append(Object.assign(B('quiet','📷 '+q.photo,async()=>{const u=await pickPhoto();if(!u)return;const n=Date.now(),ph='d'+n;try{await DB.set(ph,u)}catch(_){toast(t.bk.fail);return}mlog.push({k:id,at:n,ph});msStore();msClose(id);go('msd',{at:n})}),{id:'msPh'}))};
+/* Записано */
+S.msd=m=>{const t=L(),q=t.ms,e=mlog.find(x=>x.at===arg.at);if(!e){go('main');return}const x=msOf(e.k)||{},out=msOut(e),again=x.two&&!arg.two&&e.a!=null&&!out;arg.auto=!out&&!again;head(msN(e.k));
+  const c=h('div','ct');c.style.cssText='margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px';c.append(h('h2','ttl okc','✓ '+q.done),h('p','ttl big2',e.a==null?'📷':msTxt(e)));if(e.p)c.append(h('p','',q.f.p+' '+e.p));if(e.a==null)c.append(h('p','',q.phDone));c.append(h('p','mut',t.todayL+' '+t.at+' '+hm(e.at)));m.append(c);sayTxt=q.done+'. '+(e.a==null?q.phDone:msFull(e)+'.');
+  if(out){m.append(h('div','card hi',h('p','hic',q.out),x.note?h('p','',x.note):null,h('p','note',q.sos)),B('big go','📞 '+t.callKin,callKin));sayTxt+=' '+q.out+' '+(x.note||'')+' '+q.sos}
+  if(again){m.append(h('p','ct hic',q.twoT),Object.assign(B('big go','✏️ '+q.twoGo,()=>go('msi',{id:e.k,two:1})),{id:'msTwo'}));sayTxt+=' '+q.twoT}
+  m.append(B(again?'':'big','🏠 '+t.home,()=>go('main')),B('quiet','↩ '+t.undo,()=>{msDel(e);toast(t.mk.undone);go('ms',{id:e.k})}))};
+/* История: для человека, близкого и врача */
+const msAvg=A=>A.length?Math.round(A.reduce((s,e)=>s+e.a,0)/A.length)+'/'+Math.round(A.reduce((s,e)=>s+e.b,0)/A.length):'–';
+function msData(id,n){const a=+day(new Date(),1-n),E=mlog.filter(e=>e.k===id&&e.at>=a),V=E.filter(e=>e.a!=null),am=e=>new Date(e.at).getHours()<12;return{E,V,S:[[L().ms.am,msAvg(V.filter(am)),V.filter(am).length],[L().ms.pm,msAvg(V.filter(e=>!am(e))),V.filter(e=>!am(e)).length]]}}
+// График: верхнее и нижнее на одной шкале; подписи — словами у линий, числа — в таблице ниже
+function msChart(id,V,n){const W=340,H=190,x0=34,x1=W-10,y0=12,y1=H-24,t0=+day(new Date(),1-n),t1=+day(new Date(),1),lim=(msOf(id).lim||[]).filter(Boolean);
+  const all=V.flatMap(e=>[e.a,e.b]).concat(lim),lo=Math.floor((Math.min(...all)-5)/20)*20,hi=Math.ceil((Math.max(...all)+5)/20)*20,X=a=>x0+(a-t0)/(t1-t0)*(x1-x0),Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),st=hi-lo>120?40:20,r=V.length>60?2:V.length>25?3:4;let s='';
+  for(let v=lo;v<=hi;v+=st)s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${x0-5}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  [0,.5,1].forEach(q=>{const d=new Date(t0+(n-1)*q*864e5+36e5*12);s+=`<text x="${X(+d)}" y="${H-6}" text-anchor="${q===0?'start':q===1?'end':'middle'}">${d.getDate()}.${pad(d.getMonth()+1)}</text>`});
+  lim.forEach(v=>s+=`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" class="lm"/>`);
+  ['a','b'].forEach(k=>{s+=`<polyline class="l${k}" points="${V.map(e=>X(e.at).toFixed(1)+','+Y(e[k]).toFixed(1)).join(' ')}"/>`+V.map(e=>k==='a'?`<circle class="da" cx="${X(e.at).toFixed(1)}" cy="${Y(e.a).toFixed(1)}" r="${r}"/>`:`<rect class="db" x="${(X(e.at)-r*.9).toFixed(1)}" y="${(Y(e.b)-r*.9).toFixed(1)}" width="${r*1.8}" height="${r*1.8}"/>`).join('')});
+  const c=h('div','card chart'),q=L().ms;c.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${q.hist}">${s}</svg>`;c.append(h('p','lg',h('i','ka'),h('span','',q.f.a),h('i','kb'),h('span','',q.f.b)),...(lim.length?[h('p','lg',h('i','kl'),h('span','',q.limK))]:[]));return c}
+S.msh=m=>{const t=L(),q=t.ms,id=arg.id||'bp',n=arg.d||7;if(!msOf(id)){go('main');return}const D=msData(id,n);head(q.hist);
+  const tb=h('div','g3 tabs');[7,30,90].forEach(d=>{const b=B(d===n?'sel':'',f(q.days,{n:d}),()=>go('msh',{id,d}));b.setAttribute('aria-pressed',d===n);tb.append(b)});m.append(tb);sayTxt=msN(id)+'. '+f(q.days,{n})+'. ';
+  if(!D.E.length){m.append(h('p','ct mut',q.none));sayTxt+=q.none;return}
+  if(D.V.length){const g=h('div','avg');D.S.forEach(([a,b,c])=>{g.append(h('div','card',h('p','mut ct',a),h('p','ttl',b),h('p','note ct',f(q.cnt,{n:c}))));if(c)sayTxt+=q.avg+', '+a+': '+b.replace('/',' '+q.on+' ')+'. '});m.append(h('p','mut',q.avg),g)}
+  if(D.V.length>1)m.append(msChart(id,D.V,n));
+  const w=h('div','evl');let pk='';[...D.E].reverse().forEach(e=>{const k=key(new Date(e.at));if(k!==pk){pk=k;w.append(h('p','hic msDt',cap(t.wd[kd(k).getDay()])+', '+dd(kd(k))))}
+    const b=h('button','ev',h('span','t',hm(e.at)),h('span','x',h('b','',msTxt(e)),e.p?h('span','mut',' · '+q.f.p.toLowerCase()+' '+e.p):null),()=>msEdit(e));b.type='button';w.append(b)});
+  m.append(w,h('p','note',q.noAdv),Object.assign(B('','📤 '+q.send,()=>share(msReport(id,n))),{id:'msSend'}),Object.assign(B('','🖨 '+q.print,()=>msPrint(id,n)),{id:'msPrint'}))};
+function msEdit(e){const t=L(),q=t.ms,c=[h('h2','ttl',msTxt(e)),h('p','ct',msWhen(e))];if(e.ph){const i=h('img','pic');i.alt='';DB.get(e.ph).then(v=>{if(v)i.src=v});c.push(i)}
+  modal(...c,B(e.a==null?'big go':'','✏️ '+(e.a==null?q.put:q.fix),()=>go('msi',{id:e.k,e:e.at,b:'msh',ba:{id:e.k}})),h('div','row',B('',t.close,closeModal),B('noc','🗑 '+t.del,()=>modal(h('h2','ttl',msTxt(e)),h('p','ct',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{msDel(e);closeModal();render()}))))))}
+const msDate=a=>{const d=new Date(a);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+function msReport(id,n){const q=L().ms,D=msData(id,n);return[msN(id)+'. '+f(q.days,{n})+' ('+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())+')',...D.S.filter(x=>x[2]).map(([a,b,c])=>q.avg+', '+a+': '+b+' ('+f(q.cnt,{n:c})+')'),'',...D.V.map(e=>msDate(e.at)+' '+hm(e.at)+'  '+msTxt(e)+(e.p?', '+q.f.p.toLowerCase()+' '+e.p:''))].join('\n')}
+function msPrint(id,n){const q=L().ms,D=msData(id,n);$('#print')?.remove();const p=h('div');p.id='print';const tb=h('table','',h('tr','',...[q.date,q.tm,q.f.a,q.f.b,q.f.p].map(x=>h('th','',x))));D.V.forEach(e=>tb.append(h('tr','',...[msDate(e.at),hm(e.at),e.a,e.b,e.p||'–'].map(x=>h('td','',String(x))))));
+  p.append(h('h1','',msN(id)+', '+msDate(day(new Date(),1-n))+' – '+msDate(Date.now())),h('p','',q.who+' ______________________________'),...D.S.filter(x=>x[2]).map(([a,b,c])=>h('p','',q.avg+', '+a+': '+b+' ('+f(q.cnt,{n:c})+')')),...(D.V.length>1?[msChart(id,D.V,n)]:[]),tb,h('p','',q.noAdv));document.body.append(p);
+  if(window.NATIVE)NATIVE.plugin.print({name:'MyDay '+msDate(Date.now())}).catch(()=>toast(L().shareNo));else window.print()}
+/* ⚙️ Настройка */
+S.s_ms=m=>{const t=L(),q=t.ms,x=msOf('bp'),D=arg.D||(arg.D=JSON.parse(JSON.stringify(x)));head(q.t,{win:1});m.append(h('p','note',q.setN));
+  const keep=()=>{D.tms=D.tms.map((v,i)=>{const e=$('#msT'+i);return e&&e.value||v});D.lim=D.lim.map((v,i)=>{const e=$('#msL'+i);return e?Math.max(0,Math.min(300,parseInt(e.value)||0)):v});const n=$('#msNote');if(n)D.note=n.value.trim().slice(0,400)},re=fn=>()=>{keep();fn();render()};
+  const o=opt('',msN('bp'),q.onN,!!D.on,re(()=>D.on=D.on?0:1));o.querySelector('.i').append(ico('bp'));o.id='msOnB';m.append(o);
+  if(D.on){m.append(h('p','note',q.when));D.tms.forEach((v,i)=>{const r=h('div','row'),l=inp('msT'+i,q.tm+' '+(i+1),v,'time');l.style.flex='1 1 calc(130px*var(--ts,1))';r.append(l);if(D.tms.length>1){const b=B('noc','🗑',re(()=>D.tms.splice(i,1)),t.del);b.style.cssText='flex:0 0 56px;align-self:end';r.append(b)}m.append(r)});
+    if(D.tms.length<4)m.append(Object.assign(B('','➕ '+q.addT,re(()=>D.tms.push(['08:00','12:00','16:00','20:00','21:00'].find(z=>!D.tms.includes(z))))),{id:'msAdd'}));
+    const g=h('div','wk');[1,2,3,4,5,6,0].forEach(w=>{const b=B(D.days[w]?'sel':'',t.wdS[w],re(()=>D.days[w]=D.days[w]?0:1));b.setAttribute('aria-pressed',!!D.days[w]);b.style.padding='0';g.append(b)});m.append(g);
+    m.append(opt('2️⃣',q.two,q.twoN,!!D.two,re(()=>D.two=D.two?0:1)),h('p','hic',q.limT),h('p','note',q.limN));
+    const lg=h('div','row');q.lim.forEach((n,i)=>{const l=inp('msL'+i,n,D.lim[i]||'','number');l.querySelector('input').inputMode='numeric';lg.append(l)});m.append(lg);const nt=inp('msNote',q.note,D.note,'area');nt.querySelector('textarea').placeholder=q.noteP;m.append(nt);
+    if(!window.NATIVE)m.append(h('p','note',t.webOnly))}
+  m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.save,()=>{keep();if(D.on&&!D.days.some(Boolean)){toast(q.needD);return}const l=D.lim;if(l[0]&&l[1]&&l[1]>=l[0]||l[2]&&l[3]&&l[3]>=l[2]){toast(q.limBad,5000);return}D.tms=[...new Set(D.tms)].sort();
+    if(D.on&&(!x.on||D.tms.join()!==x.tms.join()||D.days.join()!==x.days.join()))D.since=Date.now();set.ms[set.ms.indexOf(x)]=D;save();toast('✓ '+t.saved);go('set');if(D.on&&window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}),{id:'msSave'}));
+  if(mlog.length)m.append(B('','📈 '+q.hist,()=>go('msh',{id:'bp',b:'s_ms'})))};
 
 /* ---- Неделя ---- */
 function weekView(m,edit){const t=L(),o=arg.w||0,n=new Date(),mon=day(n,-((n.getDay()+6)%7)+o*7),ks=[...Array(7)].map((_,i)=>key(day(mon,i)));
@@ -456,7 +560,7 @@ const opt=(i,b,s,on,fn)=>{const e=h('button','opt'+(on===true?' on':''),h('span'
 const seg=(L_,cur,fn)=>{const g=h('div','g3');if(L_.length===2||L_.length===4)g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';L_.forEach(([v,x])=>{const b=B(String(v)===String(cur)?'sel':'',x,()=>{fn(v);render()});b.setAttribute('aria-pressed',String(v)===String(cur));g.append(b)});return g};
 const alSum=()=>[L().aText,...Object.keys(L().aK).filter(k=>set.al[k]).map(k=>L().aK[k])].map((x,i)=>i?lc(x):x).join(' + ');
 S.set=m=>{const t=L();head(t.settings,{win:1});if(set.lock)m.append(h('p','note',t.lockN));
-  [['💊','s_p',t.s_pN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt(i,t[k],n,null,()=>go(k));e.dataset.k=k;m.append(e)})};
+  [['💊','s_p',t.s_pN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)+': '+x.tms.map(tmS).join(', ')).join(' · '):t.s_msN],['🔔','s_a',alSum()],['🍲','s_e',t.s_eN],['✅','s_l',t.s_lN],['📞','s_k',t.s_kN],['📝','s_m',t.s_mN],['📅','s_h',t.s_hN],['🎨','s_v',t.s_vN],['💾','s_d',t.s_dN],['🚀','wiz',t.wizN],['🎓','s_t',t.s_tN],...(window.NATIVE?[['🛡','s_c',t.s_cN]]:[]),['ℹ️','s_i',t.s_iN]].forEach(([i,k,n])=>{const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;m.append(e)})};
 /* ---- 🚀 Настройка по шагам: при первом запуске и из ⚙️. Повтор ничего не стирает: показывает то, что уже выбрано ---- */
 let WZ=null;
 const LANGS=[['uk','Українська'],['ru','Русский'],['en','English']];
@@ -591,7 +695,7 @@ S.s_d=m=>{const t=L(),a=LS.get('bakAt',0);head(t.s_d,{win:1});m.append(h('p','no
   m.append(h('p','note',t.bk.last+' '+(a?dd(new Date(a))+', '+hm(a):t.bk.never)),h('div','sp'),h('p','note',t.bk.loadN),Object.assign(B('big','📂 '+t.bk.load,filePick),{id:'bLoad'}))};
 const FKEY=/^(voice|(?:ph|th)\.\w{1,20}|d\d{1,16})$/;
 async function backupText(){const K=await DB.run('readonly',s=>s.getAllKeys()),V=await DB.run('readonly',s=>s.getAll()),files={};K.forEach((k,i)=>{if(FKEY.test(k)&&typeof V[i]==='string')files[k]=V[i]});
-  return JSON.stringify({app:'myday',v:APP_VERSION,date:new Date().toISOString(),set,log,day:dlog,files})}
+  return JSON.stringify({app:'myday',v:APP_VERSION,date:new Date().toISOString(),set,log,day:dlog,ms:mlog,files})}
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function backupSave(send){const t=L().bk,mime='application/json';let P=null;
   try{const n=new Date(),name='myday-backup-'+key(n)+'-'+pad(n.getHours())+pad(n.getMinutes())+'.json',b=new Blob([await backupText()],{type:mime});let msg=t.saved;
@@ -619,9 +723,11 @@ function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q
     fill:{on:!!F.on,day:one(F.day,[0,1,2,3,4,5,6],0),tm:TM.test(F.tm)?F.tm:'18:00',done:str(F.done,10)}};
   set1.lists=items1(q.lists,DEF.lists,8,l=>({take:l.take==null?(l.id==='out'?1:0):l.take?1:0,acts:(Array.isArray(l.acts)?l.acts:[]).filter((x,i,z)=>set1.acts.some(a=>a.id===x)&&z.indexOf(x)===i)}));
   const TN=x=>str(x.t,30);set1.things=!Array.isArray(q.things)?JSON.parse(JSON.stringify(DEF.things)):arr(q.things).filter((x,i,z)=>ID.test(x.id)&&(TN(x)||L().tk.names[x.id])&&z.findIndex(y=>y.id===x.id)===i).slice(0,15).map(x=>({id:x.id,i:str(x.i,8)||'⭐',on:x.on?1:0,...(TN(x)?{t:TN(x)}:{})}));
+  const LM=v=>Array.isArray(v)&&v.length===4?v.map(x=>Math.max(0,Math.min(300,num(x)))):[0,0,0,0];set1.ms=DEF.ms.map(d=>{const x=arr(q.ms).find(y=>y.id===d.id);if(!x)return JSON.parse(JSON.stringify(d));const tm=(Array.isArray(x.tms)?x.tms:[]).filter(v=>TM.test(v)).slice(0,4);return{id:d.id,on:x.on?1:0,tms:tm.length?tm:[...d.tms],days:ds(x.days)||[...d.days],two:x.two?1:0,lim:LM(x.lim),note:str(x.note,400),since:num(x.since)}});
+  const mg=arr(o.ms).filter(e=>MK[e.k]&&num(e.at)>0&&(files[e.ph]||MK[e.k].F.every(x=>x.opt||num(e[x.k])>0))).slice(-6000).map(e=>{const z={k:e.k,at:e.at};MK[e.k].F.forEach(x=>{if(num(e[x.k])>0)z[x.k]=Math.round(e[x.k])});if(files[e.ph])z.ph=e.ph;return z}).sort((a,b)=>a.at-b.at);
   const lg={};for(const k in o.log||{})if(DK.test(k)&&o.log[k]&&typeof o.log[k]==='object'){const z=lg[k]={};for(const id in o.log[k]){const v=o.log[k][id];if(id==='_p')z._p=arr(v).filter(p=>ID.test(p.id)&&TM.test(p.tm)).map(p=>({id:p.id,tm:p.tm,...(p.name?{name:str(p.name,20)}:{})}));else if(ID.test(id)&&v&&['ok','empty','no','left','late'].includes(v.s))z[id]={s:v.s,at:num(v.at)}}}
   const dg={};for(const k in o.day||{})if(DK.test(k)){const a=arr(o.day[k]).filter(e=>ID.test(e.k)&&TM.test(e.tm)).map(e=>({k:e.k,tm:e.tm,...(num(e.at)?{at:e.at}:{}),...(str(e.t,40)?{t:str(e.t,40),i:str(e.i,8)||'⭐'}:{}),...(files[e.ph]?{ph:e.ph}:{})}));if(a.length)dg[k]=a}
-  const dt=new Date(o.date);return{set:set1,log:lg,day:dg,files,date:isNaN(dt)?null:dt}}
+  const dt=new Date(o.date);return{set:set1,log:lg,day:dg,ms:mg,files,date:isNaN(dt)?null:dt}}
 function backupAsk(o){const t=L(),b=t.bk;modal(h('h2','ttl','📂 '+b.load+'?'),o.date?h('p','ct hic',b.from+' '+dd(o.date)+' '+o.date.getFullYear()+', '+hm(o.date)):null,h('p','note',o.set.uid&&o.set.uid===set.uid?b.same:b.other),h('p','note hic',b.box),
   Object.assign(B('big go','✓ '+b.yes,()=>backupApply(o)),{id:'bYes'}),B('quiet',t.cancel,closeModal))}
 // Копия с этого же телефона: отметки здесь новее, их не трогаем, из копии берём только недостающие дни. Другой телефон — всё из копии.
@@ -629,9 +735,9 @@ function backupAsk(o){const t=L(),b=t.bk;modal(h('h2','ttl','📂 '+b.load+'?'),
 async function backupApply(o){const t=L(),same=!!o.set.uid&&o.set.uid===set.uid;closeModal();
   try{const d=await DB.open();await new Promise((ok,no)=>{const x=d.transaction('f','readwrite'),s=x.objectStore('f');x.oncomplete=ok;x.onerror=x.onabort=()=>no(x.error);
       const put=()=>{for(const k in o.files)s.put(o.files[k],k)};if(!same){s.clear();put()}else{const q=s.getAllKeys();q.onsuccess=()=>{q.result.forEach(k=>{if(k==='voice'||/^(ph|th)\./.test(k))s.delete(k)});put()}}});
-    if(same){log={...o.log,...log};dlog={...o.day,...dlog}}else{log=o.log;dlog=o.day;snz={}}
+    if(same){log={...o.log,...log};dlog={...o.day,...dlog};mlog=[...mlog,...o.ms.filter(e=>!mlog.some(x=>x.at===e.at&&x.k===e.k))].sort((a,b)=>a.at-b.at)}else{log=o.log;dlog=o.day;mlog=o.ms;snz={}}
     set=o.set;if(!same)set.uid=newUid();set.askTo=Date.now();
-    if(!(LS.set('set',set)&&LS.set('log',log)&&LS.set('day',dlog)&&LS.set('snz',snz)))throw 0;
+    if(!(LS.set('set',set)&&LS.set('log',log)&&LS.set('day',dlog)&&LS.set('ms',mlog)&&LS.set('snz',snz)))throw 0;
     LS.set('wiz',1);rung='';LS.set('rung','');prune();snap();applyView();
     if(window.NATIVE&&o.files.voice)await NATIVE.plugin.saveVoice({data:o.files.voice.split(',')[1]}).catch(()=>{});
     sync();go(window.NATIVE&&set.pillsOn?'s_c':'main');if(window.NATIVE)chk();toast('✓ '+L().bk.ok,6000)}catch(_){toast(t.bk.fail,6000)}}
@@ -686,20 +792,20 @@ function fitWords(){const pr=h('i');pr.style.cssText='position:absolute;font-siz
   a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<60&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=(z-1)/fz+'px'}})}
 let sig='',rung=LS.get('rung',''),evRung=LS.get('evRung',{});
 function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
-  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join();
+  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id).join();
   // Пора: открыть напоминание самому. Каждый повтор — один раз; после «через 10 минут» не мешать
   const d=I.find(x=>x.st==='due');
   if(d){const id=d.k+'|'+d.s.id,z=snz[id]||0,q=id+'|'+Math.min(set.rep-1,Math.floor((Date.now()-at(d.k,d.s.tm))/(10*MIN)))+(z&&Date.now()>=z?'z':'');
     if(q!==rung&&Date.now()>=z&&!isSet(scr)&&document.visibilityState==='visible'){rung=q;LS.set('rung',q);sig=g;go('rem',{k:d.k,id:d.s.id});if(!window.NATIVE)webAlert(sayTxt);return}}
   // Скоро дело: таблетки важнее, начатое действие не прерываем
-  if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr'].includes(scr)&&document.visibilityState==='visible'){const v=evSoon().find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});
-    if(v){const q=v.k+'|'+v.e.id;evRung={[q]:(snz[q]||0)+1,...Object.fromEntries(Object.entries(evRung).filter(([x])=>x!==q&&x>=key(day(n,-1))))};LS.set('evRung',evRung);sig=g;go('evr',{k:v.k,id:v.e.id});if(!window.NATIVE)webAlert(sayTxt);return}}
+  if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd'].includes(scr)&&document.visibilityState==='visible'){const v=[...msDue().map(z=>({k:z.k,e:{id:z.id},ms:1})),...evSoon()].find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});
+    if(v){const q=v.k+'|'+v.e.id;evRung={[q]:(snz[q]||0)+1,...Object.fromEntries(Object.entries(evRung).filter(([x])=>x!==q&&x>=key(day(n,-1))))};LS.set('evRung',evRung);sig=g;go(v.ms?'msr':'evr',{k:v.k,id:v.e.id});if(!window.NATIVE)webAlert(sayTxt);return}}
   if(g!==sig){sig=g;if(['main','pills','rem','ask','left','mark','act','list','evr'].includes(scr)&&!arg.demo)render()}}
 function wake(){if(document.visibilityState!=='visible')return;if(window.NATIVE){NATIVE.plugin.pending().then(e=>e&&e.kind&&onAlarm(e)).catch(()=>{});chk();if(set.updAuto)updCheck(false)}applyView();tick()}
 prune();applyView();if(!set.ready&&!LS.get('wiz',0))go('wiz');else{render();tourSchedule()}sync();wake();setInterval(tick,5000);
 document.addEventListener('visibilitychange',wake);
 // Любое касание экрана напоминания останавливает сигнал
-document.addEventListener('pointerdown',()=>{if(scr==='rem'||scr==='ask'||scr==='evr')hush()},true);
+document.addEventListener('pointerdown',()=>{if(['rem','ask','evr','msr'].includes(scr))hush()},true);
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyView);
 addEventListener('resize',()=>{if(!isSet(scr))render();else fitWords()});
 if(window.NATIVE)NATIVE.plugin.addListener('alarm',()=>wake());

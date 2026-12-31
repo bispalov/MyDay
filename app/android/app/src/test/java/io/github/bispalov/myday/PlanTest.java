@@ -72,6 +72,12 @@ public class PlanTest {
         // справа о 8:00 разом із таблетками: спершу таблетки, справа не губиться
         h = Plan.next(p, NO, NZ, at(2026, 12, 31, 7, 0)); eq(h, at(2026, 12, 31, 8, 0), "slot", "m"); eq(Plan.next(p, NO, NZ, h.at), at(2026, 12, 31, 8, 0), "ev", "e3");
     }
+    @Test public void measureOnTime() throws Exception {
+        JSONObject p = plan(3).put("evs", new JSONArray("[{id:'msbp0800',tm:'08:00',al:0,date:'',days:[1,1,1,1,1,1,1],t:'P',b:'R'},{id:'msbp1930',tm:'19:30',al:0,date:'',days:[1,1,1,1,1,1,1],t:'P',b:'R'}]"));
+        Plan.Hit h = Plan.next(p, NO, NZ, at(2026, 12, 31, 7, 0)); eq(h, at(2026, 12, 31, 8, 0), "slot", "m");
+        h = Plan.next(p, NO, NZ, h.at); eq(h, at(2026, 12, 31, 8, 0), "ev", "msbp0800"); assertEquals("P", h.title);
+        eq(Plan.next(p, new JSONArray("['2026-12-31|d','2026-12-31|m']"), NZ, h.at), at(2026, 12, 31, 19, 30), "ev", "msbp1930");
+    }
     @Test public void pillDue() throws Exception {
         assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 0))); assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 29)));
         assertFalse(Plan.pillDue(plan(3), new JSONArray("['2026-12-31|m']"), at(2026, 12, 31, 8, 5))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 9, 0))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 7, 59)));
