@@ -49,8 +49,9 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   await ev('[...document.querySelectorAll("#main button")].find(b=>/⏰/.test(b.textContent)).click()'); await wait(1500); log(await ev('scr') === 'main' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'snooze silences');
   // 4б) справа під час таблеток: окреме сповіщення, екран таблеток лишається; після відмітки — сама справа з речами
   log(true, 'slot 3 + event', await ev(setup(2))); await ev('(()=>{const n=new Date(Date.now()+18*60000);set.evs=[{id:"v",i:"🩺",t:"Лікар",tm:pad(n.getHours())+":"+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],al:15,tk:1,th:[]}];evd={};evRung={};save()})()');
-  ws.close(); sh('input keyevent 3'); await wait(1000); sh('input keyevent 26'); const nts = () => (sh('dumpsys notification --noredact | grep NotificationRecord').match(/NotificationRecord.*myday/g) || []).length;
-  let two = 0; for (let i = 0; i < 110 && two < 2; i++) { await wait(2000); two = nts() } log(two >= 2, 'event notification next to the pills', two);
+  ws.close(); sh('input keyevent 3'); await wait(1000); sh('input keyevent 26'); const nts = () => [...new Set([...sh('dumpsys notification --noredact | grep NotificationRecord').matchAll(/NotificationRecord\(.*?pkg=io\.github\.bispalov\.myday .*?id=(\d+)/g)].map(m => m[1]))].sort().join();
+  // 7 — таблетки, 8 — справа
+  let two = '', t7 = 0, t8 = 0; for (let i = 0; i < 110 && !(t7 && t8); i++) { await wait(2000); two = nts(); if (/7/.test(two)) t7 = t7 || Date.now(); if (/8/.test(two)) t8 = Date.now() } log(two === '7,8' && t8 - t7 > 20000, 'event notification next to the pills', [two, (t8 - t7) / 1000]); await wait(8000);
   await connect(); log(await ev('scr') === 'rem', 'pills stay on top', await ev('scr')); await ev('document.querySelector("#taken").click()'); await wait(1500);
   log(!nts(), 'both notifications removed'); await ev('go("main")'); await wait(6000); log(await ev('scr') === 'evr' && await ev('!!document.querySelector("#takeB")'), 'then the event with things', await ev('scr'));
   await ev('document.querySelector("#takeB").click()'); await wait(1500); log(await ev('scr') === 'list' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'taken, silent');
