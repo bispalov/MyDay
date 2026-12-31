@@ -12,7 +12,7 @@ async function connect() {
     ws.onmessage = m => { const j = JSON.parse(m.data); if (wq.has(j.id)) { wq.get(j.id)(j.result); wq.delete(j.id) } }; return } catch (_) { await wait(2000) } }
   throw new Error('WebView недоступний');
 }
-const ev = s => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 20000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true } })) });
+const ev = (s, g) => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 20000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true, userGesture: !!g } })) });
 const top = () => sh('dumpsys activity activities | grep -i topResumedActivity'), locked = () => /mKeyguardShowing=true|isStatusBarKeyguard=true|KeyguardShowing=true/i.test(sh('dumpsys window | grep -i keyguard')), awake = () => /mWakefulness=Awake/.test(sh('dumpsys power | grep mWakefulness'));
 // Прийом через stepMin хвилин від «зараз» за годинником емулятора
 const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};Object.assign(set,{lang:'uk',ready:true,tour:false,pillsOn:true,rep:3,al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},slots:[{id:'m',tm:pad(n.getHours())+':'+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],since:0}]});save();saveLog();go('main');return set.slots[0].tm+' '+new Date()})()`;
@@ -58,6 +58,12 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // 5) копія даних: файл у «Завантаженнях» і відновлення з нього
   await ev('go("s_d");backupSave(false)'); await wait(1500); const bk = sh('cat /sdcard/Download/myday-backup-*.json'); let okB = false; try { okB = JSON.parse(bk).app === 'myday' } catch (_) { }
   log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
+  // 5б) фото прийому: «Зняти» — камера, «Вибрати» — готові знімки
+  for (const [n, re] of [[0, /camera/i], [1, /documentsui|photopicker|photos|gallery|media/i]]) {
+    await ev('set.src="photo";set.lang="uk";go("s_p")'); await wait(500); ev('document.querySelectorAll("[data-ph] .row button")[' + n + '].click()', true).catch(() => {});
+    let a = ''; for (let i = 0; i < 12 && !re.test(a); i++) { await wait(1500); a = top() } log(re.test(a), n ? 'choose opens pictures' : 'take opens the camera', a.trim().slice(0, 160));
+    for (let i = 0; i < 5 && !new RegExp(PK).test(top()); i++) { sh('input keyevent 4'); await wait(1500) } log(new RegExp(PK).test(top()), 'back in the app') }
+  await ev('set.src="box";save()');
   // 6) великий системний шрифт: слова не рвуться по літерах, кнопки не роздуваються
   for (const z of ['1.3', '2.0']) { ws.close(); sh('settings put system font_scale ' + z); sh('am force-stop ' + PK); await wait(1000); sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect();
     for (let i = 0; i < 20 && !(await ev('innerWidth')); i++) await wait(1000);

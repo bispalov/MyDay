@@ -131,7 +131,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=5,GH='bispalov/MyDay';
+const APP_VERSION=6,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -340,7 +340,7 @@ S.left=m=>{const t=L(),{k,id}=arg,s=slot(id)||plan(k).find(x=>x.id===id);head(t.
   m.append(h('div','sp'),B('','✓ '+t.taken,()=>{setMark(k,id,'ok');go('done',{k,id})}),B('quiet','↩ '+t.fix,()=>{setMark(k,id,null);openSlot(k,id)}),B('','🏠 '+t.home,()=>go('main')))};
 
 /* ---- Фото ---- */
-function pickPhoto(cam=true){return new Promise(ok=>{const i=h('input');i.type='file';i.accept='image/*';if(cam)i.capture='environment';i.style.display='none';document.body.append(i);
+function pickPhoto(cam=true){return new Promise(ok=>{const i=h('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');i.style.display='none';document.body.append(i);
   i.onchange=async()=>{const x=i.files[0];i.remove();if(!x){ok(null);return}try{const u=URL.createObjectURL(x),im=new Image();await new Promise((r,n)=>{im.onload=r;im.onerror=n;im.src=u});const q=Math.min(1,1000/Math.max(im.width,im.height)),c=h('canvas');c.width=im.width*q;c.height=im.height*q;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))}catch(_){ok(null)}};
   i.oncancel=()=>{i.remove();ok(null)};i.click()})}
 async function sendPhoto(k,s){hush();const u=await pickPhoto();if(!u)return;const x=f(L().phText,{p:sPills(s),d:L().wd[kd(k).getDay()]});
@@ -475,7 +475,12 @@ S.wiz=m=>{WZ=WZ||{n:0,pills:!set.ready||set.pillsOn};const t=L(),w=t.wz,n=WZ.n,l
 // Включить или выключить приёмы после настройки; next — куда идти, если проверять разрешения не нужно
 function pillsStart(on,next){const t=L(),first=!set.pillsOn;if(first)set.slots.forEach(s=>s.since=Date.now());set.pillsOn=on&&set.slots.some(s=>s.days.some(Boolean));set.ready=true;save();snap();if(set.pillsOn&&first)toast(t.schedOn);
   if(first&&set.pillsOn&&window.NATIVE){go('s_c');NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}else go(next)}
-function pillForm(m){const t=L();m.append(h('p','note',t.src),seg(Object.entries(t.srcK),set.src,v=>{set.src=v;save()}),h('p','note',t.gridN));
+// Фото приёма: снять или выбрать. Меняем только саму карточку — введённые рядом название и время не теряются
+function slotPhoto(s,name){const t=L(),c=h('div','card'),i=h('img','pic'),no=h('p','note',t.phNone),k='ph.'+s.id;i.alt='';i.style.maxHeight='22vh';c.dataset.ph=s.id;
+  const show=v=>{if(v)i.src=v;i.hidden=del.hidden=!v;no.hidden=!!v;fitWords()},pick=cam=>async()=>{const u=await pickPhoto(cam);if(!u)return;try{await DB.set(k,u);show(u)}catch(_){toast(t.bk.fail)}};
+  const del=B('quiet',t.phDel,()=>DB.del(k).then(()=>show(null)));i.hidden=del.hidden=true;
+  if(name)c.append(h('p','',(SE[s.id]||'💊')+' '+sName(s)+' '+tmS(s.tm)));c.append(i,no,h('div','row',B('','📷 '+t.phSnap,pick(true)),B('','🖼 '+t.phPick,pick(false))),del);DB.get(k).then(show);return c}
+function pillForm(m){const t=L();m.append(h('p','note',t.src),seg(Object.entries(t.srcK),set.src,v=>{set.src=v;save()}));if(set.src==='photo'){m.append(h('p','note',t.phEach));sorted().forEach(s=>m.append(slotPhoto(s,1)))}m.append(h('p','note',t.gridN));
   const A=sorted(),g=h('div','grid');g.style.gridTemplateColumns='calc(33px*var(--ts,1)) repeat('+A.length+',minmax(0,1fr))';g.append(h('div'));
   A.forEach(s=>g.append(B('',sName(s)+' '+tmS(s.tm)+' ✏️',()=>go('slot',{id:s.id}))));
   [1,2,3,4,5,6,0].forEach(w=>{g.append(h('div','',t.wdS[w]));A.forEach(s=>{const on=!!s.days[w],b=B(on?'on':'',on?'✓':'–',()=>{s.days[w]=on?0:1;if(!on&&set.pillsOn)s.since=Date.now();save();snap();render()},t.wd[w]+', '+sName(s));b.setAttribute('aria-pressed',on);b.style.fontSize='22px';g.append(b)})});m.append(g);
@@ -489,7 +494,7 @@ function fillSet(){const t=L(),d=h('select'),tm=h('input');d.id='fDay';tm.id='fT
 const inp=(id,lab,v,type)=>{const i=h(type==='area'?'textarea':'input');i.id=id;if(type&&type!=='area')i.type=type;i.value=v||'';const l=h('label','',lab);l.append(i);return l};
 S.slot=m=>{const t=L(),s=arg.id&&slot(arg.id),std=s&&t.sN[s.id];head(s?sName(s):t.addSlot,{win:1});
   m.append(inp('sName',t.slotName,s?sName(s):set.slots.some(x=>x.id==='n')?'':t.sN.n),inp('sTm',t.slotTime,s?s.tm:'22:00','time'),inp('sNote',t.slotNote,s?s.note:''));
-  if(s&&set.src==='photo'){const i=h('img','pic');i.alt='';i.hidden=true;DB.get('ph.'+s.id).then(v=>{if(v){i.src=v;i.hidden=false}});m.append(h('p','note',t.slotPh),i,h('div','row',B('','📷 '+t.phTake,async()=>{const u=await pickPhoto(false);if(u){await DB.set('ph.'+s.id,u);render()}}),B('',t.phDel,()=>DB.del('ph.'+s.id).then(render))))}
+  if(s&&set.src==='photo')m.append(h('p','note',t.slotPh),slotPhoto(s));
   m.append(h('div','sp'),B('big go','✓ '+t.save,()=>{const n=$('#sName').value.trim().slice(0,20),tm=$('#sTm').value,nt=$('#sNote').value.trim().slice(0,120);if(!n||!tm){toast(t.needName);return}if(set.slots.some(x=>x!==s&&x.tm===tm)){toast(t.sameTime);return}
     let q=s;if(!q){const id=n===t.sN.n&&!slot('n')?'n':'x'+Date.now().toString(36);q={id,days:[1,1,1,1,1,1,1]};set.slots.push(q)}
     if(q.tm!==tm)q.since=Date.now();q.tm=tm;q.note=nt;if(t.sN[q.id]===n)delete q.name;else q.name=n;save();snap();go(WZ?'wiz':'s_p')}));
@@ -553,7 +558,7 @@ S.thing=m=>{const t=L(),k=t.tk,o=set.things.find(x=>x.id===arg.id),D=arg.D||(arg
   if(D.ph===undefined){D.ph=null;DB.get(pk).then(v=>{if(v&&scr==='thing'&&arg.D===D){if($('#aN'))keep();D.ph=v;render()}})}
   head(o?thName(o):k.add,{win:1});m.append(inp('aN',t.mk.name,D.n),h('p','note',t.evIcon));const g=h('div','ics');THI.forEach(x=>{const b=B(D.i===x?'sel':'','',()=>{keep();D.i=x;render()});b.append(ico(x));g.append(b)});m.append(g,h('p','note',k.phN));
   if(D.ph){const i=h('img','pic');i.alt='';i.src=D.ph;m.append(i)}
-  m.append(h('div','row',B('','📷 '+t.phTake,async()=>{const u=await pickPhoto(false);if(u&&scr==='thing'){keep();D.ph=u;render()}}),D.ph?B('',t.phDel,()=>{keep();D.ph=null;render()}):null),opt('👜',k.always,k.alwaysN,!!D.on,()=>{keep();D.on=D.on?0:1;render()}));
+  m.append(h('div','row',...[[true,'📷 '+t.phSnap],[false,'🖼 '+t.phPick]].map(([cam,x])=>B('',x,async()=>{const u=await pickPhoto(cam);if(u&&scr==='thing'){keep();D.ph=u;render()}}))),D.ph?B('quiet',t.phDel,()=>{keep();D.ph=null;render()}):'',opt('👜',k.always,k.alwaysN,!!D.on,()=>{keep();D.on=D.on?0:1;render()}));
   m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.save,async()=>{const n=$('#aN').value.trim().slice(0,30);if(!n){toast(t.mk.needN);return}const z={id:D.id,i:D.i,on:D.on};if(n!==k.names[D.id])z.t=n;
     try{if(D.ph)await DB.set(pk,D.ph);else await DB.del(pk)}catch(_){toast(t.bk.fail);return}if(o)set.things[set.things.indexOf(o)]=z;else set.things.push(z);save();go('s_l')}),{id:'aSave'}));
   if(o)m.append(B('noc','🗑 '+t.del,()=>modal(h('h2','ttl',f(t.mk.delQ,{n:thName(o)})),h('div','row',B('',t.keep,closeModal),B('noc',t.del,()=>{set.things=set.things.filter(x=>x!==o);set.evs.forEach(e=>{if(e.th)e.th=e.th.filter(x=>x!==o.id)});DB.del(pk);save();go('s_l')})))))};
