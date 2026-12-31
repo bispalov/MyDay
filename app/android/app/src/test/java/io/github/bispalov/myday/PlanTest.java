@@ -62,4 +62,18 @@ public class PlanTest {
         JSONArray done = new JSONArray("['2027-03-27|m','2027-03-27|d']");
         eq(Plan.next(plan(3), done, NZ, at(2027, 3, 27, 21, 0)), at(2027, 3, 28, 8, 0), "slot", "m");
     }
+    @Test public void eventsAhead() throws Exception {
+        JSONObject p = plan(3).put("evs", new JSONArray("[{id:'e1',tm:'12:00',al:60,date:'2026-12-31',days:[0,0,0,0,0,0,0],t:'V',b:'B'},{id:'e2',tm:'00:30',al:60,date:'',days:[0,0,0,0,0,1,0],t:'N',b:''},{id:'e3',tm:'09:00',al:60,date:'',days:[1,1,1,1,1,1,1]}]"));
+        JSONArray m = new JSONArray("['2026-12-31|m','2026-12-31|d','2027-01-01|m']");
+        Plan.Hit h = Plan.next(p, m, NZ, at(2026, 12, 31, 9, 0)); eq(h, at(2026, 12, 31, 11, 0), "ev", "e1"); assertEquals("B", h.body);
+        h = Plan.next(p, m, NZ, h.at); eq(h, at(2026, 12, 31, 23, 30), "ev", "e2"); assertEquals("2027-01-01", h.date);
+        eq(Plan.next(p, new JSONArray("['2026-12-31|m','2026-12-31|d','2026-12-31|e1']"), NZ, at(2026, 12, 31, 9, 0)), at(2026, 12, 31, 23, 30), "ev", "e2");
+        eq(Plan.next(p, m, new JSONObject().put("2026-12-31|e1", at(2026, 12, 31, 11, 12)), at(2026, 12, 31, 11, 2)), at(2026, 12, 31, 11, 12), "ev", "e1");
+        // справа о 8:00 разом із таблетками: спершу таблетки, справа не губиться
+        h = Plan.next(p, NO, NZ, at(2026, 12, 31, 7, 0)); eq(h, at(2026, 12, 31, 8, 0), "slot", "m"); eq(Plan.next(p, NO, NZ, h.at), at(2026, 12, 31, 8, 0), "ev", "e3");
+    }
+    @Test public void pillDue() throws Exception {
+        assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 0))); assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 29)));
+        assertFalse(Plan.pillDue(plan(3), new JSONArray("['2026-12-31|m']"), at(2026, 12, 31, 8, 5))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 9, 0))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 7, 59)));
+    }
 }

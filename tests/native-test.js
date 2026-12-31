@@ -19,6 +19,11 @@ let fails=0;const ok=(c,m)=>{console.log((c?'✔ ':'✘ ')+m);if(!c)fails++};
   await p.click('#taken');await p.clock.runFor(100);s=(await calls('sync')).pop();ok(JSON.parse(s.done).includes('2026-12-31|m')&&(await calls('stopAlert')).length>0,'відмітка → сигнал вимкнено, повторів немає');
   // нагадування за вже відмічений прийом не пропонує пити вдруге
   await p.evaluate(()=>{__pend={kind:'slot',date:'2026-12-31',id:'m'};__L.alarm({})});await p.clock.runFor(200);ok(await scr()==='pills'&&/Второй раз пить нельзя/.test(await p.innerText('#main')),'запізніле сповіщення: «уже выпиты»');
+  // сигнал перед справою: у плані, екран зі сповіщення, відмітка, таблетки важливіші
+  await p.evaluate(()=>{set.evs=[{id:'v',i:'🩺',t:'Врач',tm:'09:00',days:[1,1,1,1,1,1,1],al:60,tk:1,th:['docs']},{id:'q',i:'🍲',t:'Обед',tm:'13:00',days:[1,1,1,1,1,1,1]}];save();__pend={kind:'ev',date:'2026-12-31',id:'v'};__L.alarm({})});await p.clock.runFor(200);
+  s=(await calls('sync')).pop();pl=JSON.parse(s.plan);ok(pl.evs.length===1&&pl.evs[0].al===60&&/^Скоро: Врач, 9:00$/.test(pl.evs[0].t)&&/Кошелёк, Ключи, Телефон, Документы/.test(pl.evs[0].b),'справа в плані Android: '+pl.evs[0].t+' / '+pl.evs[0].b);
+  ok(await scr()==='evr'&&/Документы/.test(await p.innerText('#main')),'сповіщення відкриває справу й речі');let n0=(await calls('stopAlert')).length;await p.click('#takeB');await p.clock.runFor(100);s=(await calls('sync')).pop();ok(JSON.parse(s.done).includes('2026-12-31|v')&&(await calls('stopAlert')).length>n0&&await scr()==='list','речі взято → сигнал вимкнено');
+  await p.evaluate(()=>{delete evd['2026-12-31|v'];delete log['2026-12-31'];saveLog();__pend={kind:'ev',date:'2026-12-31',id:'v'};__L.alarm({})});await p.clock.runFor(1500);ok(await scr()==='rem','таблетки не відмічено → спершу вони: '+await scr());await p.click('#taken');await p.evaluate(()=>{set.evs=[];save();go('main')});
   await p.evaluate(()=>{speak('Привет')});await p.clock.runFor(100);ok((await calls('speak'))[0].lang==='ru-RU','голос через Android');
   await p.evaluate(()=>callKin());ok((await calls('dial'))[0].phone==='+38000','дзвінок');
   // копия данных через Android

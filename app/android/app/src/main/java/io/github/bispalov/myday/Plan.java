@@ -9,7 +9,7 @@ import org.json.JSONObject;
 /**
  * Коли сигналити наступного разу. Лише обчислення, без Android — перевіряється тестом PlanTest.
  * План (розклад, повтори, тексти) і відмітки надсилає застосунок (nativePlan і sync в index.html).
- * kind: slot — час прийняти; ask — після останнього повтору відмітки немає; fill — наповнити таблетницю; test — проба.
+ * kind: slot — час прийняти; ev — скоро справа (evs: al — за скільки хвилин); ask — після останнього повтору відмітки немає; fill — наповнити таблетницю; test — проба.
  */
 final class Plan {
     static final long MIN = 60000L;
@@ -71,6 +71,18 @@ final class Plan {
                 long a = Math.max(t + ask * MIN, z > 0 ? z + gap * MIN : 0) + 30000L + i * 3000L;
                 if (a > after) best = min(best, hit(a, "ask", date, id, s.optString("at"), s.optString("ab")));
             }
+            JSONArray evs = plan.optJSONArray("evs");
+            for (int i = 0; evs != null && i < evs.length(); i++) {
+                JSONObject e = evs.optJSONObject(i);
+                if (e == null) continue;
+                String id = e.optString("id"), k = date + "|" + id, only = e.optString("date");
+                JSONArray days = e.optJSONArray("days");
+                if (marked.contains(k) || (only.isEmpty() ? days == null || days.optInt(dow) == 0 : !only.equals(date))) continue;
+                long z = snooze.optLong(k, 0);
+                // зсув не кратний зсувам прийомів: сигнали не збігаються
+                long at = z > 0 ? z : time(day, e.optString("tm", "12:00")).getTimeInMillis() - e.optInt("al") * MIN + 10050L + i % 100 * 100L;
+                if (at > after) best = min(best, hit(at, "ev", date, id, e.optString("t"), e.optString("b")));
+            }
             if (fill != null && fill.optInt("day", -1) == dow) {
                 long t = time(day, fill.optString("tm", "18:00")).getTimeInMillis() + MIN - 5000L;
                 if (t > after) best = min(best, hit(t, "fill", date, "", fill.optString("t"), fill.optString("b")));
@@ -78,6 +90,27 @@ final class Plan {
             if (best != null && d >= 1) break;   // далі — лише пізніші дні
         }
         return best;
+    }
+
+    /** Чи триває зараз час невідміченого прийому: тоді сигнал справи не має перекривати нагадування про таблетки. */
+    static boolean pillDue(JSONObject plan, JSONArray done, long now) {
+        Set<String> marked = new HashSet<>();
+        for (int i = 0; i < done.length(); i++) marked.add(done.optString(i));
+        JSONArray slots = plan.optJSONArray("slots");
+        for (int d = -1; d <= 0; d++) {
+            Calendar day = Calendar.getInstance();
+            day.setTimeInMillis(now);
+            day.set(Calendar.HOUR_OF_DAY, 12);
+            day.add(Calendar.DAY_OF_MONTH, d);
+            for (int i = 0; slots != null && i < slots.length(); i++) {
+                JSONObject s = slots.optJSONObject(i);
+                JSONArray days = s == null ? null : s.optJSONArray("days");
+                if (days == null || days.optInt(day.get(Calendar.DAY_OF_WEEK) - 1) == 0 || marked.contains(key(day) + "|" + s.optString("id"))) continue;
+                long t = time(day, s.optString("tm", "08:00")).getTimeInMillis();
+                if (t >= s.optLong("since", 0) && now >= t && now < t + (plan.optInt("ask", 30) + 1) * MIN) return true;
+            }
+        }
+        return false;
     }
 
     private static Hit min(Hit a, Hit b) { return a == null || b.at < a.at ? b : a; }

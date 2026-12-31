@@ -26,6 +26,10 @@ final class Reminders {
         } catch (Exception e) { return null; }
     }
 
+    static boolean pillDue(Context c) {
+        try { return Plan.pillDue(plan(c), new JSONArray(prefs(c).getString("done", "[]")), System.currentTimeMillis()); } catch (Exception e) { return false; }
+    }
+
     static void schedule(Context c) {
         Plan.Hit h = next(c, System.currentTimeMillis());
         if (h == null) manager(c).cancel(pending(c, RC_NEXT, new Plan.Hit())); else set(c, RC_NEXT, h);

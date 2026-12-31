@@ -34,7 +34,7 @@ import org.json.JSONObject;
  * Зупиняється дотиком до екрана застосунку або кнопкою в сповіщенні. Саме сповіщення лишається, доки не зроблено відмітку.
  */
 public class AlertService extends Service {
-    static final int ID = 7;
+    static final int ID = 7, ID_EV = 8;
     private static final String CH = "md_remind", CH_LOUD = "md_remind_sound", STOP = "stop";
     private static final int ROUNDS = 6;
     private static final AudioAttributes ALARM = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
@@ -49,6 +49,11 @@ public class AlertService extends Service {
     private int run;
 
     static void start(Context c, Intent from) {
+        if ("ev".equals(from.getStringExtra("kind")) && Reminders.pillDue(c)) {
+            // Таблетки важливіші: справа — окремим сповіщенням, екран і сигнал таблеток лишаються
+            manager(c).notify(ID_EV, build(c, from.getExtras(), CH_LOUD));
+            return;
+        }
         Intent s = new Intent(c, AlertService.class).putExtras(from);
         try {
             c.startForegroundService(s);
@@ -61,6 +66,7 @@ public class AlertService extends Service {
     static void stop(Context c) {
         c.stopService(new Intent(c, AlertService.class));
         manager(c).cancel(ID);
+        manager(c).cancel(ID_EV);
     }
 
     private static NotificationManager manager(Context c) { return (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); }
@@ -87,16 +93,19 @@ public class AlertService extends Service {
 
     private static Notification build(Context c, Bundle b, String ch) {
         channels(c);
+        boolean ev = "ev".equals(b.getString("kind")), second = ev && CH_LOUD.equals(ch) && Reminders.pillDue(c);
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtras(b).putExtra("md_alarm", true);
-        PendingIntent pi = PendingIntent.getActivity(c, 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = PendingIntent.getActivity(c, ev ? 6 : 4, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent mute = PendingIntent.getService(c, 5, new Intent(c, AlertService.class).setAction(STOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String body = b.getString("body", "");
-        return new NotificationCompat.Builder(c, ch).setSmallIcon(R.drawable.ic_stat).setColor(0xFFF2B705)
+        NotificationCompat.Builder n = new NotificationCompat.Builder(c, ch).setSmallIcon(R.drawable.ic_stat).setColor(0xFFF2B705)
             .setContentTitle(b.getString("title", "")).setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(pi).setFullScreenIntent(pi, true).setAutoCancel(true)
+            .setContentIntent(pi).setAutoCancel(true)
             .addAction(0, "🔕 " + Reminders.plan(c).optString("mute", "OK"), mute)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build();
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
+        if (!second) n.setFullScreenIntent(pi, true);
+        return n.build();
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
