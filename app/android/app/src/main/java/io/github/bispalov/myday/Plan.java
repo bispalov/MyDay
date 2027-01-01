@@ -9,6 +9,7 @@ import org.json.JSONObject;
 /**
  * Коли сигналити наступного разу. Лише обчислення, без Android — перевіряється тестом PlanTest.
  * План (розклад, повтори, тексти) і відмітки надсилає застосунок (nativePlan і sync в index.html).
+ * quiet — пішли по таблетки: до цієї миті тихо, потім звичайне нагадування. once — почате вимірювання: замість звичайного сигналу лише ці, тихі.
  * kind: slot — час прийняти; ev — скоро справа (evs: al — за скільки хвилин); ask — після останнього повтору відмітки немає; fill — наповнити таблетницю; test — проба.
  */
 final class Plan {
@@ -17,6 +18,8 @@ final class Plan {
     static final class Hit {
         long at;
         String kind, date = "", id = "", title = "", body = "";
+        /** Один тихий сигнал замість шести кіл. */
+        boolean soft;
     }
 
     static String key(Calendar c) {
@@ -45,7 +48,7 @@ final class Plan {
         for (int i = 0; i < done.length(); i++) marked.add(done.optString(i));
         int rep = Math.max(1, plan.optInt("rep", 3)), gap = Math.max(1, plan.optInt("gap", 10));
         JSONArray slots = plan.optJSONArray("slots");
-        JSONObject fill = plan.optJSONObject("fill");
+        JSONObject fill = plan.optJSONObject("fill"), quiet = plan.optJSONObject("quiet"), once = plan.optJSONObject("once");
         for (int d = -1; d <= 8; d++) {
             Calendar day = Calendar.getInstance();
             day.setTimeInMillis(after);
@@ -62,10 +65,12 @@ final class Plan {
                 long t = time(day, s.optString("tm", "08:00")).getTimeInMillis();
                 if (t < s.optLong("since", 0)) continue;
                 String title = s.optString("t"), text = body == null ? "" : body.optString(dow);
-                long z = snooze.optLong(k, 0);
+                long z = snooze.optLong(k, 0), g = quiet == null ? 0 : quiet.optLong(k, 0);
+                if (g > after) best = min(best, hit(g, "slot", date, id, title, text));
                 // відкладено: свої сигнали в новий час — z і ще один через gap; звичайних повторів уже немає
                 for (int r = 0; r < (z > 0 ? Math.min(rep, 2) : rep); r++) {
                     long at = (z > 0 ? z : t) + r * gap * MIN + (r > 0 ? (i + 1) * 3000L : 0);   // зсув: сигнали різних прийомів не збігаються й не губляться
+                    if (g > 0 && at < g + 5 * MIN) continue;   // ці повтори замінив один сигнал у g
                     if (at > after) { best = min(best, hit(at, "slot", date, id, title, text)); break; }
                 }
                 long a = end(plan, t, z) + 30000L + i * 3000L;
@@ -78,6 +83,18 @@ final class Plan {
                 String id = e.optString("id"), k = date + "|" + id, only = e.optString("date");
                 JSONArray days = e.optJSONArray("days");
                 if (marked.contains(k) || (only.isEmpty() ? days == null || days.optInt(dow) == 0 : !only.equals(date))) continue;
+                JSONObject o = once == null ? null : once.optJSONObject(k);
+                if (o != null) {
+                    JSONArray hs = o.optJSONArray("h");
+                    for (int j = 0; hs != null && j < hs.length(); j++) {
+                        JSONObject x = hs.optJSONObject(j);
+                        if (x == null || x.optLong("at") <= after || x.optLong("at") >= o.optLong("e")) continue;
+                        Hit y = hit(x.optLong("at"), "ev", date, id, x.optString("t"), x.optString("b"));
+                        y.soft = true;
+                        best = min(best, y);
+                    }
+                    continue;
+                }
                 long z = snooze.optLong(k, 0);
                 // зсув не кратний зсувам прийомів: сигнали не збігаються
                 long at = z > 0 ? z : time(day, e.optString("tm", "12:00")).getTimeInMillis() - e.optInt("al") * MIN + 10050L + i % 100 * 100L;

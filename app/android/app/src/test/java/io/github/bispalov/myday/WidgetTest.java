@@ -68,4 +68,13 @@ public class WidgetTest {
         assertEquals("> Su, 9:00 P", show(p, "[]", at(12, 31, 13, 0)));   // прийом b додано пізніше — сьогодні його не питають
         assertEquals("> ", show(new JSONObject("{slots:[]}"), "[]", at(12, 31, 13, 0)));
     }
+    @Test public void measureStarted() throws Exception {
+        long r = at(12, 31, 7, 40), e = at(12, 31, 19, 0);
+        JSONObject p = plan(",wr:'WAIT',rs:'REST'").put("once", new JSONObject().put("2026-12-31|msbp0730", new JSONObject().put("r", r).put("e", e)));
+        assertEquals("ev 7:30 BP REST 7:40; > 8:00 P", show(p, "[]", at(12, 31, 7, 35)));
+        assertEquals(r, change(p, "[]", at(12, 31, 7, 35)));
+        assertEquals("ev 7:30 BP WAIT; > 8:00 P", show(p, "[]", at(12, 31, 7, 45)));
+        assertEquals("slot 8:00 P ASK; ev 7:30 BP WAIT; > 20:00 P", show(p, "[]", at(12, 31, 12, 0)));   // чекає, доки не запишуть
+        assertEquals("slot 8:00 P ASK; > 20:00 P", show(p, "['2026-12-31|msbp0730']", at(12, 31, 12, 0)));
+    }
 }

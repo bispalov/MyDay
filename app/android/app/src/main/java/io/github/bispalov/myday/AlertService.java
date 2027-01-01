@@ -42,7 +42,7 @@ public class AlertService extends Service {
     private final Handler h = new Handler(Looper.getMainLooper());
     private MediaPlayer mp;
     private TextToSpeech tts;
-    private boolean ttsOk, torch, pill;
+    private boolean ttsOk, torch, pill, soft;
     private String torchId, say = "";
     private JSONObject al = new JSONObject();
     private PowerManager.WakeLock wl;
@@ -132,6 +132,7 @@ public class AlertService extends Service {
         say = i.getStringExtra("title") + ". " + i.getStringExtra("body");
         // голос близького записано про таблетки: для справ, вимірювань і «Не забути» — голос телефона
         pill = !"ev".equals(i.getStringExtra("kind"));
+        soft = i.getBooleanExtra("soft", false);   // людина вже почала вимірювання: один м’який сигнал без спалаху
         final int r = ++run;
         if (spoken() && tts == null) {
             tts = new TextToSpeech(this, s -> {
@@ -152,14 +153,14 @@ public class AlertService extends Service {
 
     private void round(final int r, final int n) {
         if (r != run) return;
-        if (n >= ROUNDS) { finish(); return; }
+        if (n >= (soft ? 1 : ROUNDS)) { finish(); return; }
         if (on("vib")) {
             Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
             if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(new long[] { 0, 600, 400, 600, 400, 600 }, -1), ALARM);
         }
-        if (on("light")) for (int k = 0; k < 6; k++) { final boolean lit = k % 2 == 0; h.postDelayed(() -> { if (r == run) torch(lit); }, k * 700L); }
+        if (on("light") && !soft) for (int k = 0; k < 6; k++) { final boolean lit = k % 2 == 0; h.postDelayed(() -> { if (r == run) torch(lit); }, k * 700L); }
         final Runnable next = () -> h.postDelayed(() -> round(r, n + 1), 2500);
-        final float vol = Math.min(1f, 0.25f + n * 0.2f);
+        final float vol = soft ? 0.4f : Math.min(1f, 0.25f + n * 0.2f);
         final Runnable voice = () -> {
             if (r != run) return;
             File own = new File(getFilesDir(), "voice.webm");

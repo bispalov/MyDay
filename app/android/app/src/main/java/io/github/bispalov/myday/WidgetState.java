@@ -60,6 +60,7 @@ final class WidgetState {
         if (w == null) return v;
         Set<String> marked = set(done), open = set(w.optJSONArray("left"));
         JSONArray slots = plan.optJSONArray("slots"), evs = plan.optJSONArray("evs");
+        JSONObject once = plan.optJSONObject("once");
         long askTo = w.optLong("askTo", 0), nextAt = Long.MAX_VALUE;
         List<Row> ms = new ArrayList<>();
         for (int d = -1; d <= 7; d++) {
@@ -76,7 +77,7 @@ final class WidgetState {
                 if (open.contains(k)) { if (d == 0) v.rows.add(row("slot", date, id, "💊", t, w.optString("open"), true)); continue; }
                 if (marked.contains(k)) continue;
                 if (a > now) { if (d >= 0 && a < nextAt) { nextAt = a; v.next = when + t; } }
-                else if (now < end && a > askTo) v.rows.add(row("slot", date, id, "💊", t, z > now ? post(w, z) : w.optString("due"), false));
+                else if (now < end && a > askTo) v.rows.add(row("slot", date, id, "💊", t, z > now ? until(w, "post", z) : w.optString("due"), false));
                 else if (d == 0) v.rows.add(row("slot", date, id, "💊", t, w.optString("ask"), true));
             }
             for (int i = 0; evs != null && i < evs.length(); i++) {
@@ -86,10 +87,14 @@ final class WidgetState {
                 long a = Plan.time(day, tm).getTimeInMillis();
                 if (a < e.optLong("s0", 0)) continue;
                 long z = snooze.optLong(date + "|" + id, 0), end = Math.max(a + MEASURE, z > 0 ? z + 30 * Plan.MIN : 0);   // як msEnd в index.html
+                JSONObject o = once == null ? null : once.optJSONObject(date + "|" + id);   // почате: відпочинок, далі чекає запису
+                long rest = o == null ? 0 : o.optLong("r");
+                if (o != null) end = Math.max(end, o.optLong("e"));
+                v.at(rest, now);
                 v.at(a, now); v.at(z, now); v.at(end, now);
                 if (marked.contains(date + "|" + id)) continue;
                 if (a > now) { if (d >= 0 && a < nextAt) { nextAt = a; v.next = when + t; } }
-                else if (now < end) ms.add(row("ev", date, id, e.optString("ic"), t, z > now ? post(w, z) : w.optString("ms"), false));
+                else if (now < end) ms.add(row("ev", date, id, e.optString("ic"), t, z > now ? until(w, "post", z) : rest > now ? until(w, "rs", rest) : w.optString(o != null ? "wr" : "ms"), false));
             }
             if (d == 1) { Calendar m = (Calendar) day.clone(); m.set(Calendar.HOUR_OF_DAY, 0); m.set(Calendar.MINUTE, 0); m.set(Calendar.SECOND, 0); m.set(Calendar.MILLISECOND, 0); v.at(m.getTimeInMillis(), now); }
         }
@@ -100,10 +105,10 @@ final class WidgetState {
         return v;
     }
 
-    private static String post(JSONObject w, long z) {
+    private static String until(JSONObject w, String k, long z) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(z);
-        return w.optString("post") + " " + String.format(java.util.Locale.ROOT, "%d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+        return w.optString(k) + " " + String.format(java.util.Locale.ROOT, "%d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
     }
 
     private static String time(String title) { return title.charAt(1) == ':' ? "0" + title : title; }

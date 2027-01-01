@@ -64,7 +64,7 @@ final class Reminders {
     static boolean exact(Context c) { return Build.VERSION.SDK_INT < 31 || manager(c).canScheduleExactAlarms(); }
 
     static Intent fill(Intent i, Plan.Hit h) {
-        return i.putExtra("kind", h.kind).putExtra("date", h.date).putExtra("id", h.id).putExtra("title", h.title).putExtra("body", h.body);
+        return i.putExtra("kind", h.kind).putExtra("date", h.date).putExtra("id", h.id).putExtra("title", h.title).putExtra("body", h.body).putExtra("soft", h.soft);
     }
 
     private static PendingIntent pending(Context c, int rc, Plan.Hit h) {

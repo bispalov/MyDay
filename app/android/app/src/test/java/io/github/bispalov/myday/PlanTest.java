@@ -97,4 +97,26 @@ public class PlanTest {
         assertTrue(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 8, 0))); assertTrue(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 8, 29)));
         assertFalse(Plan.pillDue(plan(3), new JSONArray("['2026-12-31|m']"), NZ, at(2026, 12, 31, 8, 5))); assertFalse(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 9, 0))); assertFalse(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 7, 59)));
     }
+    @Test public void goingForPills() throws Exception {
+        // 8:07 «Іду по таблетки» до 8:12: повтор о 8:10 замінено, 8:20 лишається, перевірка — у свій час
+        JSONObject p = plan(3).put("quiet", new JSONObject().put("2026-12-31|m", at(2026, 12, 31, 8, 12)));
+        Plan.Hit h = Plan.next(p, NO, NZ, at(2026, 12, 31, 8, 7)); eq(h, at(2026, 12, 31, 8, 12), "slot", "m"); assertFalse(h.soft); assertEquals("M", h.title);
+        h = Plan.next(p, NO, NZ, h.at); eq(h, at(2026, 12, 31, 8, 20), "slot", "m");
+        h = Plan.next(p, NO, NZ, h.at); eq(h, at(2026, 12, 31, 8, 30), "ask", "m");
+        // повтор о 8:20 надто близько до 8:18: його немає
+        p.put("quiet", new JSONObject().put("2026-12-31|m", at(2026, 12, 31, 8, 18)));
+        eq(Plan.next(p, NO, NZ, at(2026, 12, 31, 8, 18)), at(2026, 12, 31, 8, 30), "ask", "m");
+        assertTrue(Plan.pillDue(p, NO, NZ, at(2026, 12, 31, 8, 15)));
+        eq(Plan.next(p, new JSONArray("['2026-12-31|m']"), NZ, at(2026, 12, 31, 8, 7)), at(2026, 12, 31, 14, 0), "slot", "d");
+    }
+    @Test public void measureStarted() throws Exception {
+        long r = at(2026, 12, 31, 11, 7), e = at(2026, 12, 31, 20, 0);
+        JSONObject p = new JSONObject("{evs:[{id:'msbp1100',tm:'11:00',al:0,days:[1,1,1,1,1,1,1],t:'P',b:'B'}]}");
+        p.put("once", new JSONObject().put("2026-12-31|msbp1100", new JSONObject("{r:" + r + ",e:" + e + ",h:[{at:" + r + ",t:'N',b:''},{at:" + (r + 600000) + ",t:'W',b:''},{at:" + (r + 1200000) + ",t:'W',b:''}]}")));
+        Plan.Hit h = Plan.next(p, NO, NZ, at(2026, 12, 31, 11, 2)); eq(h, r, "ev", "msbp1100"); assertTrue(h.soft); assertEquals("N", h.title);
+        h = Plan.next(p, NO, NZ, h.at); eq(h, r + 600000, "ev", "msbp1100"); assertEquals("W", h.title);
+        h = Plan.next(p, NO, NZ, h.at); eq(h, r + 1200000, "ev", "msbp1100");
+        h = Plan.next(p, NO, NZ, h.at); eq(h, at(2027, 1, 1, 11, 0), "ev", "msbp1100"); assertFalse(h.soft);
+        eq(Plan.next(p, new JSONArray("['2026-12-31|msbp1100']"), NZ, at(2026, 12, 31, 11, 2)), at(2027, 1, 1, 11, 0), "ev", "msbp1100");
+    }
 }
