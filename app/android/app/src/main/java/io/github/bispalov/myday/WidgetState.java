@@ -113,6 +113,35 @@ final class WidgetState {
 
     private static String time(String title) { return title.charAt(1) == ':' ? "0" + title : title; }
 
+    /** Найдовша назва дня тижня: за нею рахуємо розміри, щоб година не змінювалася щодня. */
+    static int longest(JSONObject w) {
+        JSONArray a = w == null ? null : w.optJSONArray("wd");
+        int n = 9;
+        for (int i = 0; a != null && i < a.length(); i++) n = Math.max(n, a.optString(i).length());
+        return n;
+    }
+
+    // Розміри літер у dp. Roboto: рядок ≈ 1,17 розміру, висота цифр і великих літер ≈ 0,71, ширина «20:05» ≈ 2,65, великої літери ≈ 0,72, малої ≈ 0,56
+    static final float LINE = 1.171f, CLOCK = 2.65f, UP = 0.72f, LOW = 0.56f;
+
+    /** «Година збоку»: цифри заввишки як день тижня й дата разом. {день, дата, година, висота заголовка}; max — найбільший день тижня. */
+    static float[] side(int wid, int len, float z, float max) {
+        for (float day = max; ; day -= 0.5f) {
+            float date = Math.max(day * 0.73f, 14 * z), time = (0.955f * day + 2 + 0.927f * date) / 0.711f;
+            if (day <= 13 || Math.max(len * UP * day, 12 * LOW * date) + 8 + CLOCK * time <= wid - 28) return new float[] { day, date, time, LINE * (day + date) + 2 };
+        }
+    }
+
+    /** «Велика година»: росте разом із шириною; на низькому віджеті менша, щоб перший рядок (need) завжди вмістився. {дата, година, висота заголовка}; null — зовсім низько, малюємо «збоку». */
+    static float[] big(int wid, int hgt, int len, int dateLen, float z, float need) {
+        float date = Math.min(22 * z, (wid - 36) / (len * UP + dateLen * LOW)), under = LINE * date + 4;
+        float time = Math.min((wid - 28) / CLOCK, Math.min((wid - 28) * 0.25f * z, (hgt - 22 - under - need) / TRIM));
+        return time < 38 ? null : new float[] { date, time, TRIM * time + under };
+    }
+
+    /** Порожнє над цифрами й під ними прибираємо (від’ємні поля): від рядка лишається стільки. */
+    static final float TRIM = 0.82f;
+
     static String day(JSONObject w, Calendar c) {
         JSONArray a = w.optJSONArray("wd");
         return a == null ? "" : a.optString(c.get(Calendar.DAY_OF_WEEK) - 1);

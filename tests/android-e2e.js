@@ -109,6 +109,12 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // прозоре тло: без нього й напівпрозоре
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   for (const g of ['100', '30']) { await ev(`set.wbg='${g}';save()`); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget transparency ' + g, texts(x)); execSync('adb exec-out screencap -p > e2e-widget' + (g === '100' ? 4 : 5) + '.png') }
+  // «Велика година»: більша за бічну, рядок таблеток лишається; віджет розтягують — рядків більше
+  const clk = x => { const q = find(x, /^\d+:\d\d$/); return q ? q.b[3] - q.b[1] : 0 }, h1 = clk(x); const shot = n => execSync('adb exec-out screencap -p > e2e-widget' + n + '.png');
+  await ev('set.wbg="0";set.wv="big";save()'); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/) && clk(x) > 0, 'large time style', [h1, clk(x), texts(x)]); shot(8);
+  const row0 = find(x, /^\d+:\d\d Таблетки$/); if (row0) { sh(`input swipe ${Math.round(row0.x)} ${Math.round(row0.y)} ${Math.round(row0.x)} ${Math.round(row0.y)} 1500`); await wait(1500); shot(9);
+    sh(`input swipe ${W[0] >> 1} ${Math.round(row0.b[3] + (+process.env.EDGE || 30))} ${W[0] >> 1} ${Math.round(Math.min(W[1] * .8, row0.b[3] + W[1] * .3))} 1200`); await wait(2000); shot(10); x = await home(); console.log('NOTE resized', clk(x), texts(x)); shot(11); await ev('set.wv="side";save()'); await wait(1500); x = await home(); console.log('NOTE side resized', clk(x), texts(x)); shot(12) }
+  log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget alive after styles'); await ev('set.wv="side";save()');
   // найдовша назва дня поруч із великою годиною
   await ev('L().wd=Array(7).fill("Понедельник");set.wbg="0";save()'); await wait(1500); x = await home(); const dy = find(x, /^ПОНЕДЕЛЬНИК$/i), tm = find(x, /^\d+:\d\d$/); log(!!dy && !!tm && dy.b[2] <= tm.b[0], 'long weekday next to the time', [dy && dy.b, tm && tm.b]); execSync('adb exec-out screencap -p > e2e-widget6.png');
   ws.close();

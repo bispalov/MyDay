@@ -80,7 +80,26 @@ public class DayWidget extends AppWidgetProvider {
         v.setViewVisibility(id, View.VISIBLE);
     }
 
-    private static final int[] HEIGHTS = { 60, 92, 124, 138, 160, 182, 205, 228, 250, 275, 300, 340 };
+    /** Рядок цифр без порожнього місця зверху й знизу: інакше велика година з’їдає рядок віджета. */
+    private static void clock(Context c, RemoteViews v, int id, float dp, int color) {
+        look(v, id, dp, color);
+        float px = dp * c.getResources().getDisplayMetrics().density, cut = (WidgetState.LINE - WidgetState.TRIM) / 2;
+        v.setViewPadding(id, 0, -Math.round(px * cut), 0, -Math.round(px * cut));
+    }
+
+    private static void day(RemoteViews v, boolean own, int id, int clock, String s, float dp, int color) {
+        if (own) text(v, id, s, dp, color); else look(v, clock, dp, color);
+    }
+
+    private static void date(RemoteViews v, boolean own, boolean en, int id, int clock, String s, float dp, int color) {
+        if (own) { text(v, id, s, dp, color); return; }
+        String fm = en ? "MMMM d" : "d MMMM";
+        v.setCharSequence(clock, "setFormat12Hour", fm);
+        v.setCharSequence(clock, "setFormat24Hour", fm);
+        look(v, clock, dp, color);
+    }
+
+    private static final int[] HEIGHTS = { 60, 92, 124, 138, 160, 182, 205, 228, 250, 275, 300, 340, 385, 430 };
 
     private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
         boolean side = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -115,7 +134,6 @@ public class DayWidget extends AppWidgetProvider {
         // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
         float z = Math.max(1f, Math.min(1.3f, cf.fontScale));
         boolean tall = hgt >= 124 * z;
-        float left = hgt - 22 - (tall ? 48 : 29) * z;
 
         // День тижня й дату веде сам Android (TextClock), якщо мова збігається: вони правильні, навіть коли застосунок зупинено
         boolean own = w != null && !Locale.getDefault().getLanguage().equals(w.optString("lang"));
@@ -125,23 +143,36 @@ public class DayWidget extends AppWidgetProvider {
         String mon = mo == null ? "" : mo.optString(t.get(Calendar.MONTH));
         int d = t.get(Calendar.DAY_OF_MONTH);
         boolean en = w != null && "en".equals(w.optString("lang"));
-        int[] all = { R.id.w_day, R.id.w_dayc, R.id.w_date, R.id.w_datec };
-        for (int x : all) v.setViewVisibility(x, View.GONE);
-        // Година велика; день тижня — скільки лишилося ширини (велика літера ≈ 0,72 розміру), щоб «ПОНЕДЕЛЬНИК» не обрізався
-        float time = (tall ? 34 : 26) * z, day = 22 * z;
-        int len = w == null ? 0 : WidgetState.day(w, t).length();
-        if (len > 0) day = Math.max(14, Math.min(day, (wid - 36 - time * 2.6f) / (len * 0.72f)));
-        if (own) text(v, R.id.w_day, WidgetState.day(w, t), day, ink); else look(v, R.id.w_dayc, day, ink);
-        if (tall) { if (own) text(v, R.id.w_date, en ? mon + " " + d : d + " " + mon, 16 * z, mute); else {
-            String fm = en ? "MMMM d" : "d MMMM";
-            v.setCharSequence(R.id.w_datec, "setFormat12Hour", fm);
-            v.setCharSequence(R.id.w_datec, "setFormat24Hour", fm);
-            look(v, R.id.w_datec, 16 * z, mute);
-        } }
-        look(v, R.id.w_time, time, ink);
+        int[] hide = { R.id.w_day, R.id.w_dayc, R.id.w_date, R.id.w_datec, R.id.b_day, R.id.b_dayc, R.id.b_date, R.id.b_datec };
+        for (int x : hide) v.setViewVisibility(x, View.GONE);
+        int all1 = st.rows.size(), n = Math.min(all1, 6), len = WidgetState.longest(w);
+        float foot = 22 * z, left;
+        String wd = w == null ? "" : WidgetState.day(w, t), dt = en ? mon + " " + d : d + " " + mon;
+        // Вигляд вибирають у застосунку (set.wv). Розміри — WidgetState.side і big
+        float[] b = w != null && "big".equals(w.optString("v")) ? WidgetState.big(wid, hgt, len, Math.max(8, dt.length()), z, (n > 0 ? rows(st, 1, z) : 28 * z) + (n > 1 ? foot : 0)) : null;
+        v.setViewVisibility(R.id.w_big, b != null ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_head, b != null ? View.GONE : View.VISIBLE);
+        if (b != null) {
+            clock(c, v, R.id.b_time, b[1], ink);
+            day(v, own, R.id.b_day, R.id.b_dayc, wd, b[0], ink);
+            date(v, own, en, R.id.b_date, R.id.b_datec, dt, b[0], mute);
+            left = hgt - 22 - b[2];
+        } else if (tall) {
+            // є зайва висота, а всі рядки вже вміщуються — заголовок росте разом із шириною
+            float more = (hgt - 22 - 48 * z - (n > 0 ? rows(st, n, z) : 28 * z) - foot) / 2.05f;
+            float[] a = WidgetState.side(wid, len, z, 22 * z + Math.max(0, Math.min(10 * z, more)));
+            day(v, own, R.id.w_day, R.id.w_dayc, wd, a[0], ink);
+            date(v, own, en, R.id.w_date, R.id.w_datec, dt, a[1], mute);
+            clock(c, v, R.id.w_time, a[2], ink);
+            left = hgt - 22 - a[3];
+        } else {   // низький віджет: лише день тижня й година в один рядок
+            float time = 26 * z;
+            day(v, own, R.id.w_day, R.id.w_dayc, wd, Math.max(14, Math.min(22 * z, (wid - 36 - time * WidgetState.CLOCK) / (len * WidgetState.UP))), ink);
+            look(v, R.id.w_time, time, ink);
+            v.setViewPadding(R.id.w_time, 0, 0, 0, 0);
+            left = hgt - 22 - 29 * z;
+        }
 
-        int all1 = st.rows.size(), n = Math.min(all1, 6);
-        float foot = 22 * z;
         while (n > 1 && rows(st, n, z) + (n < all1 ? foot : 0) > left) n--;
         // «Немає відмітки. Перевірте таблетницю» — два рядки; зовсім немає місця — лише друге, важливіше речення
         boolean full = rows(st, n, z) <= left;

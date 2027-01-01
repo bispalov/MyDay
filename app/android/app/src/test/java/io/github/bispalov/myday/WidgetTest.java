@@ -77,4 +77,22 @@ public class WidgetTest {
         assertEquals("slot 8:00 P ASK; ev 7:30 BP WAIT; > 20:00 P", show(p, "[]", at(12, 31, 12, 0)));   // чекає, доки не запишуть
         assertEquals("slot 8:00 P ASK; > 20:00 P", show(p, "['2026-12-31|msbp0730']", at(12, 31, 12, 0)));
     }
+    @Test public void sizesSide() {
+        // цифри заввишки як день тижня й дата разом, і все вміщується в ширину
+        for (int wid = 250; wid <= 600; wid += 10) for (int len : new int[] { 9, 11 }) for (float z : new float[] { 1, 1.3f }) {
+            float[] a = WidgetState.side(wid, len, z, 22 * z);
+            assertEquals(0.955f * a[0] + 2 + 0.927f * a[1], a[2] * 0.711f, 0.1);
+            if (a[0] > 13) assertTrue(wid + "", len * WidgetState.UP * a[0] + 8 + WidgetState.CLOCK * a[2] <= wid - 28);
+        }
+        assertEquals(22, WidgetState.side(360, 9, 1, 22)[0], 0);
+        assertTrue(WidgetState.side(360, 9, 1, 22)[2] > 50);   // було 34
+    }
+    @Test public void sizesBig() {
+        float[] a = WidgetState.big(300, 250, 11, 11, 1, 45), b = WidgetState.big(360, 250, 11, 11, 1, 45), c = WidgetState.big(500, 430, 11, 11, 1, 45);
+        assertEquals(68, a[1], 0.01);   // удвічі більша за колишню
+        assertTrue(a[1] < b[1] && b[1] < c[1]);   // ширше — більша година
+        for (int h = 60; h <= 430; h += 5) { float[] x = WidgetState.big(330, h, 11, 11, 1, 64); if (x != null) assertTrue(h + "", h - 22 - x[2] >= 63.9f); }   // перший рядок вміщується завжди
+        assertNull(WidgetState.big(330, 110, 11, 11, 1, 45));
+        assertTrue(WidgetState.big(250, 400, 11, 11, 1.3f, 45)[1] * WidgetState.CLOCK <= 222.1f);
+    }
 }
