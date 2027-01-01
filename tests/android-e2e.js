@@ -65,6 +65,8 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // 5) копія даних: файл у «Завантаженнях» і відновлення з нього
   await ev('go("s_d");backupSave(false)'); await wait(1500); const bk = sh('cat /sdcard/Download/myday-backup-*.json'); let okB = false; try { okB = JSON.parse(bk).app === 'myday' } catch (_) { }
   log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
+  // 5в) історія: таблиця .ods у «Завантаженнях», починається як zip
+  await ev('putLog({id:"walk"});hSave("act",30)'); await wait(1500); const od = sh('ls /sdcard/Download/ | grep ods; head -c 2 /sdcard/Download/myday-act-*.ods'); log(/myday-act-.*\.ods/.test(od) && /PK/.test(od), 'history table in Downloads', od.trim());
   // 5а) «Слова із запису»: служба розпізнавання отримує готовий звук; тиша → відповідь «немає слів», застосунок працює далі. Клавіатура й словники — з APK
   const st = await ev('(async()=>{const c=await NATIVE.plugin.checks();const t=Date.now();let r;try{r="text:"+(await NATIVE.plugin.stt({pcm:btoa("\\0".repeat(64000)),lang:"en-US"})).text}catch(e){r="no:"+(e&&e.message)}return JSON.stringify([c.stt,r,Date.now()-t])})()');
   log(/"(no|text):/.test(String(st)) && await ev('1+1') === 2, 'words from a recording answer', st);
