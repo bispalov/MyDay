@@ -109,6 +109,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // прозоре тло: без нього й напівпрозоре
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   for (const g of ['100', '30']) { await ev(`set.wbg='${g}';save()`); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget transparency ' + g, texts(x)); execSync('adb exec-out screencap -p > e2e-widget' + (g === '100' ? 4 : 5) + '.png') }
+  {
   // екран як у звичайного телефона (360×800 dp): «Велика година» більша за бічну, рядок таблеток лишається; розтягнутий віджет — більше рядків
   const W0 = W.slice(), phone = async v => { await ev(`set.wbg="0";set.wv="${v}";save()`); await wait(1500); return home() }, shot = n => execSync('adb exec-out screencap -p > e2e-wv' + n + '.png');
   const box = (x, id) => { const m = x.match(new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"')); return m && m.slice(1).map(Number) }, rows = x => texts(x).filter(t => /^\d+:\d\d \D/.test(t)).length, hgt = b => b ? b[3] - b[1] : 0;
@@ -119,7 +120,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   const mid = r => (r[0] + r[2]) >> 1, low = r => (r[1] + r[3]) >> 1;
   x = await pull(mid, r => r[3] + 8, mid, r => r[3] + 420); shot(3); const r2 = box(x, 'w_root'); log(hgt(r2) <= hgt(r1) || rows(x) >= 2, 'taller: more lines', [r1, r2, box(x, 'b_time'), texts(x)]);
   x = await pull(r => r[2] + 8, low, r => r[2] - 170, low); shot(4); const r3 = box(x, 'w_root'), b3 = box(x, 'b_time'); log(r3[2] - r3[0] >= r2[2] - r2[0] || hgt(b3) < hgt(box(x, 'w_root')) && b3[2] - b3[0] < b1[2] - b1[0] + 200, 'narrower: still fits', [r3, b3, texts(x)]);
-  sh('wm size reset'); sh('wm density reset'); W[0] = W0[0]; W[1] = W0[1]; await wait(5000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect(); await ev('set.wv="side";save()');
+  sh('wm size reset'); sh('wm density reset'); W[0] = W0[0]; W[1] = W0[1]; await wait(5000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect(); await ev('set.wv="side";save()'); }
   // найдовша назва дня поруч із великою годиною
   await ev('L().wd=Array(7).fill("Понедельник");set.wbg="0";save()'); await wait(1500); x = await home(); const dy = find(x, /^ПОНЕДЕЛЬНИК$/i), tm = find(x, /^\d+:\d\d$/); log(!!dy && !!tm && dy.b[2] <= tm.b[0], 'long weekday next to the time', [dy && dy.b, tm && tm.b]); execSync('adb exec-out screencap -p > e2e-widget6.png');
   ws.close();
