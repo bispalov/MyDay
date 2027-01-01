@@ -129,7 +129,7 @@ public class DayWidget extends AppWidgetProvider {
         int all1 = st.rows.size(), n = Math.min(all1, 6);
         float foot = 22 * z;
         while (n > 1 && rows(st, n, z) + (n < all1 ? foot : 0) > left) n--;
-        // «Немає відмітки. Подивіться в таблетницю» — два рядки; зовсім немає місця — лише друге, важливіше речення
+        // «Немає відмітки. Перевірте таблетницю» — два рядки; зовсім немає місця — лише друге, важливіше речення
         boolean full = rows(st, n, z) <= left;
         for (int i = 0; i < n; i++) {
             WidgetState.Row r = st.rows.get(i);

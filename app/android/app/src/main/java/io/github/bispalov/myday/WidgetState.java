@@ -10,7 +10,7 @@ import org.json.JSONObject;
 
 /**
  * Що показати на віджеті зараз. Лише обчислення, без Android — перевіряється тестом WidgetTest.
- * Правила ті самі, що й у st() та msDue() в index.html: у свій час — «пора», далі без відмітки — «подивіться в таблетницю», а не «випийте».
+ * Правила ті самі, що й у st() та msDue() в index.html: у свій час — «пора», далі без відмітки — «перевірте таблетницю», а не «випийте».
  */
 final class WidgetState {
     static final long MEASURE = 120 * Plan.MIN;   // як msWin в index.html
