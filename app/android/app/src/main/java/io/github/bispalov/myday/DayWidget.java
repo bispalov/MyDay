@@ -146,10 +146,15 @@ public class DayWidget extends AppWidgetProvider {
         int[] hide = { R.id.w_day, R.id.w_dayc, R.id.w_date, R.id.w_datec, R.id.b_day, R.id.b_dayc, R.id.b_date, R.id.b_datec };
         for (int x : hide) v.setViewVisibility(x, View.GONE);
         int all1 = st.rows.size(), n = Math.min(all1, 6), len = WidgetState.longest(w);
-        float foot = 22 * z, left;
+        float foot = 22 * z, left, most = 0;
         String wd = w == null ? "" : WidgetState.day(w, t), dt = en ? mon + " " + d : d + " " + mon;
         // Вигляд вибирають у застосунку (set.wv). Розміри — WidgetState.side і big
-        float[] b = w != null && "big".equals(w.optString("v")) ? WidgetState.big(wid, hgt, len, Math.max(8, dt.length()), z, (n > 0 ? rows(st, 1, z) : 28 * z) + (n > 1 ? foot : 0)) : null;
+        float[] b = null;
+        // Час трохи (до п’ятої частини) поступається місцем, якщо так уміститься ще один рядок; перший рядок — завжди
+        for (int k = 1; w != null && "big".equals(w.optString("v")) && k <= Math.max(1, n); k++) {
+            float[] q = WidgetState.big(wid, hgt, len, Math.max(8, dt.length()), z, n == 0 ? 28 * z : rows(st, k, z) + (k < all1 ? foot : 0));
+            if (k == 1) { b = q; most = q == null ? 0 : q[1]; } else if (q != null && q[1] >= most * 0.8f) b = q;
+        }
         v.setViewVisibility(R.id.w_big, b != null ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_head, b != null ? View.GONE : View.VISIBLE);
         if (b != null) {

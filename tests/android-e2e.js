@@ -115,7 +115,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   const box = (x, id) => { const m = x.match(new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"')); return m && m.slice(1).map(Number) }, rows = x => texts(x).filter(t => /^\d+:\d\d \D/.test(t)).length, hgt = b => b ? b[3] - b[1] : 0;
   ws.close(); sh('wm size 720x1600'); sh('wm density 320'); W[0] = 720; W[1] = 1600; await wait(6000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   x = await phone('side'); shot(1); const s1 = box(x, 'w_time'), r1 = box(x, 'w_root'); x = await phone('big'); shot(2); const b1 = box(x, 'b_time');
-  log(hgt(b1) > hgt(s1) && !!find(x, /^\d+:\d\d Таблетки$/), 'large time is larger, pills stay', [s1, b1, r1, texts(x)]);
+  log(hgt(b1) > hgt(s1) && !!find(x, /^\d+:\d\d Таблетки$/), 'large time is larger, pills stay', [s1, b1, r1, texts(x)]); log(rows(x) >= 2, 'large time leaves room for two lines');
   const pull = async (x0, y0, x1, y1) => { const r = box(ui(), 'w_root'); sh(`input swipe ${r[0] + 60} ${r[1] + 30} ${r[0] + 60} ${r[1] + 30} 1500`); await wait(1500); sh(`input swipe ${x0(r)} ${y0(r)} ${x1(r)} ${y1(r)} 1500`); await wait(2000); return home() };
   const mid = r => (r[0] + r[2]) >> 1, low = r => (r[1] + r[3]) >> 1;
   x = await pull(mid, r => r[3] + 8, mid, r => r[3] + 420); shot(3); const r2 = box(x, 'w_root'); log(hgt(r2) <= hgt(r1) || rows(x) >= 2, 'taller: more lines', [r1, r2, box(x, 'b_time'), texts(x)]);
