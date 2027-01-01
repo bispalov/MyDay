@@ -104,8 +104,8 @@ public class DayWidget extends AppWidgetProvider {
         int bg = w == null ? 0 : Math.max(0, Math.min(100, w.optInt("bg", 0)));
         boolean clear = bg >= 60;
         light = light && !clear;
-        int ink = light ? 0xFF1A1F24 : 0xFFEEF2F5, mute = light ? 0xFF434A50 : 0xFFA8B3BF, hi = light ? 0xFF5E3F00 : 0xFFFFE27A, ok = light ? 0xFF0A5029 : 0xFF9BE7BC;
-        if (bg > 0) { mute = light ? 0xFF2B3844 : 0xFFDCE3E9; if (light) { hi = 0xFF553800; ok = 0xFF084A27; } }   // крізь тло видно шпалери: текст контрастніший
+        int ink = light ? 0xFF0B0F13 : 0xFFEEF2F5, mute = light ? 0xFF2E3439 : 0xFFA8B3BF, hi = light ? 0xFF4A3000 : 0xFFFFE27A, ok = light ? 0xFF06401F : 0xFF9BE7BC;
+        if (bg > 0) { mute = light ? 0xFF232B32 : 0xFFDCE3E9; if (light) { hi = 0xFF432B00; ok = 0xFF053A1C; } }   // крізь тло видно шпалери: текст контрастніший
         int row = clear ? R.layout.widget_row_clear : R.layout.widget_row;
         RemoteViews v = new RemoteViews(c.getPackageName(), clear ? R.layout.widget_clear : R.layout.widget);
         v.setImageViewResource(R.id.w_bg, light ? R.drawable.widget_light : R.drawable.widget_dark);
