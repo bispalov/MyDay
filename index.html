@@ -171,7 +171,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=22,GH='bispalov/MyDay';
+const APP_VERSION=23,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -296,7 +296,7 @@ async function webAlert(txt,pill,soft){hush();const play=u=>new Promise(r=>{snd=
   if(set.al.mel)await play('chime.mp3');if(set.al.own&&pill){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice||set.al.own)speak(txt)}
 
 /* ======================= Экраны и «Назад» ======================= */
-const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_tk',s_tk:'set',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_w:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e',nrec:'main',nhow:'main',nwd:'nhow',kb:'main',nsave:'main',s_how:'set',s_wd:'s_how',s_hk:'set',s_hd:'set',s_pl:'s_wh',plc:'s_pl',note:'main',nts:'main',wh:'main',whi:'wh',whe:'wh',pp:'main',ppi:'pp',s_n:'set',s_wh:'set',s_pp:'set',man:'s_pp'};
+const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_tk',s_tk:'set',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_web:'set',s_w:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e',nrec:'main',nhow:'main',nwd:'nhow',kb:'main',nsave:'main',s_how:'set',s_wd:'s_how',s_hk:'set',s_hd:'set',s_pl:'s_wh',plc:'s_pl',note:'main',nts:'main',wh:'main',whi:'wh',whe:'wh',pp:'main',ppi:'pp',s_n:'set',s_wh:'set',s_pp:'set',man:'s_pp'};
 let scr='main',arg={},prev='main';
 const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||s==='man'||s==='plc'||/^s_/.test(s);
 // После отметки «выпито» или записи измерения — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
@@ -941,7 +941,7 @@ S.set=m=>{const t=L();head(t.settings,{win:1});if(set.lock)m.append(h('p','note'
     ['kin','📞',[['📞','s_k',t.s_kN],['👪','s_pp',set.pp?t.sg.onS:t.s_ppN]],set.kin.some(x=>x.p)?set.kin.filter(x=>x.p).map(x=>x.n||x.p).join(', '):g.noKin],
     ['his','📊',[['📒','s_hd',t.hs.dayN],...Object.keys(HK).filter(y=>y==='act'||y==='med'&&set.pillsOn||y==='ms'&&msOn().length||y==='nt'&&set.nt||hCnt(y)).map(y=>[HK[y],'s_hk',hSum(y),{k:y},t.hs.k[y]]),['🗂','s_hk',t.hs.allN,{k:'all'},t.hs.k.all]],t.hs.gN],
     ['view','🎨',[['🎨','s_v',t.s_vN],...(N?[['📱','s_w',t.s_wN]]:[]),['🔒']],t.s_vN],
-    ['app','🛠',[['💾','s_d',t.s_dN],['🎓','s_t',t.s_tN],['🚀','wiz',t.wizN],['ℹ️','s_i',t.s_iN]],UPD.a?'🔄 '+f(g.upd,{n:UPD.n}):'']];
+    ['app','🛠',[['💾','s_d',t.s_dN],['🎓','s_t',t.s_tN],['🚀','wiz',t.wizN],...(N?[]:[['🌐','s_web',t.s_webN]]),['ℹ️','s_i',t.s_iN]],UPD.a?'🔄 '+f(g.upd,{n:UPD.n}):'']];
   const row=([i,k,n,a,ti])=>{if(!k)return opt('🔒',t.vLock,'',!!set.lock,()=>{set.lock=!set.lock;save();render()});const e=opt('',ti||t[k],n,null,()=>go(k,a));e.querySelector('.i').append(ico(i));e.dataset.k=a?k+':'+a.k:k;return e};
   G.forEach(([k,i,R,n,bad])=>{const op=setG===k,e=opt(i,k==='view'&&!N?g.scr:g.n[k],bad||n||R.filter(r=>r[1]).map((r,i)=>i?lc(t[r[1]]):t[r[1]]).join(', '),null,()=>{setG=op?'':k;render();const q=$('[data-g='+k+']');if(!op)q.scrollIntoView({block:'start'});q.focus({preventScroll:true})});
     e.classList.add('grp');e.dataset.g=k;e.setAttribute('aria-expanded',op);e.querySelector('.k').textContent=op?'▼':'▶';if(bad)e.querySelector('.s').classList.add('warn');m.append(e);if(op)m.append(h('div','sub',...R.map(row)))})};
@@ -1085,6 +1085,10 @@ S.s_w=m=>{const t=L(),w=t.wg;head(t.s_w,{win:1});m.append(h('div','card',h('p','
   m.append(h('p','hic',w.bgT),Object.assign(seg(Object.entries(w.bgS),set.wbg,k=>{set.wbg=k;save()}),{id:'wBg'}),h('p','note',w.bgN));
   if(WDG.n)m.append(h('p','ct okc','✓ '+w.has));else if(WDG.can!==false)m.append(Object.assign(B('big go','➕ '+w.add,()=>wdg(true)),{id:'wAdd'}));
   m.append(h('p','hic',w.manT),h('p','',w.man),h('p','note',w.size),h('p','note',w.warn))};
+/* На сайте вместо обновления: видно, что это не APK, и как на него перейти */
+S.s_web=m=>{const t=L();head(t.s_web,{win:1});m.append(h('p','',t.webP));if(!/Android/i.test(navigator.userAgent))return;
+  const a=B('big go','⬇️ '+t.apkGo,()=>window.open('https://github.com/'+GH+'/releases/latest/download/MyDay.apk','_blank','noopener'));a.id='webApk';
+  m.append(h('p','hic',t.apk),h('p','',t.apkP),opt('💾',t.s_d,t.s_dN,null,()=>go('s_d')),a,h('p','note ct',t.apkS))};
 S.s_i=m=>{const t=L();head(t.s_i,{win:1});m.append(h('p','ttl',t.app),h('p','ct',t.ver+' '+APP_VERSION),h('p','note',t.about),h('p','note noc',t.med),h('p','note',t.priv));const a=h('a','',t.site);a.href='https://github.com/'+GH;a.target='_blank';a.rel='noopener';m.append(a);
   if(window.NATIVE)m.append(B('','🔄 '+t.upd_check,()=>updCheck(true)),opt('🔄',t.upd_auto,'',!!set.updAuto,()=>{set.updAuto=!set.updAuto;save();render()}))};
 S.help=m=>{const t=L(),p=TOURS[prev]&&prev!=='rem'?prev:'main';head(t.help,{win:1});m.append(B('sel','🎓 '+t.s_t+': '+tourName(p),()=>lesson(p)));HELP[set.lang].forEach(([a,...p],i)=>{const d=h('details','',h('summary','',a),...p.map(x=>h('p','',x)));d.open=!i;m.append(d)})};
