@@ -83,17 +83,20 @@ public class DayWidget extends AppWidgetProvider {
     private static final int[] HEIGHTS = { 60, 92, 124, 138, 160, 182, 205, 228, 250, 275, 300, 340 };
 
     private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
+        boolean side = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        int wid = o == null ? 0 : o.getInt(side ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        if (wid <= 0) wid = 250;
         if (Build.VERSION.SDK_INT >= 31) {   // готуємо вигляд для різних висот, головний екран сам бере той, що вміщується
             Map<SizeF, RemoteViews> all = new HashMap<>();
-            for (int x : HEIGHTS) all.put(new SizeF(100, x), draw(c, w, st, now, x));
+            for (int x : HEIGHTS) all.put(new SizeF(100, x), draw(c, w, st, now, x, wid));
             return new RemoteViews(all);
         }
-        String land = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
+        String land = side ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
         int hgt = o == null ? 0 : o.getInt(land, 0);
-        return draw(c, w, st, now, hgt > 0 ? hgt : 130);
+        return draw(c, w, st, now, hgt > 0 ? hgt : 130, wid);
     }
 
-    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, int hgt) {
+    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, int hgt, int wid) {
         Configuration cf = c.getResources().getConfiguration();
         String th = w == null ? "dark" : w.optString("th", "dark");
         boolean light = "light".equals(th) || "auto".equals(th) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
@@ -124,14 +127,18 @@ public class DayWidget extends AppWidgetProvider {
         boolean en = w != null && "en".equals(w.optString("lang"));
         int[] all = { R.id.w_day, R.id.w_dayc, R.id.w_date, R.id.w_datec };
         for (int x : all) v.setViewVisibility(x, View.GONE);
-        if (own) text(v, R.id.w_day, WidgetState.day(w, t), 22 * z, ink); else look(v, R.id.w_dayc, 22 * z, ink);
+        // Година велика; день тижня — скільки лишилося ширини (велика літера ≈ 0,72 розміру), щоб «ПОНЕДЕЛЬНИК» не обрізався
+        float time = (tall ? 34 : 26) * z, day = 22 * z;
+        int len = w == null ? 0 : WidgetState.day(w, t).length();
+        if (len > 0) day = Math.max(14, Math.min(day, (wid - 36 - time * 2.6f) / (len * 0.72f)));
+        if (own) text(v, R.id.w_day, WidgetState.day(w, t), day, ink); else look(v, R.id.w_dayc, day, ink);
         if (tall) { if (own) text(v, R.id.w_date, en ? mon + " " + d : d + " " + mon, 16 * z, mute); else {
             String fm = en ? "MMMM d" : "d MMMM";
             v.setCharSequence(R.id.w_datec, "setFormat12Hour", fm);
             v.setCharSequence(R.id.w_datec, "setFormat24Hour", fm);
             look(v, R.id.w_datec, 16 * z, mute);
         } }
-        look(v, R.id.w_time, 26 * z, ink);
+        look(v, R.id.w_time, time, ink);
 
         int all1 = st.rows.size(), n = Math.min(all1, 6);
         float foot = 22 * z;

@@ -94,7 +94,9 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // прозоре тло: без нього й напівпрозоре
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   for (const g of ['100', '30']) { await ev(`set.wbg='${g}';save()`); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget transparency ' + g, texts(x)); execSync('adb exec-out screencap -p > e2e-widget' + (g === '100' ? 4 : 5) + '.png') }
-  await ev('set.wbg="0";save()'); ws.close();
+  // найдовша назва дня поруч із великою годиною
+  await ev('L().wd=Array(7).fill("Понедельник");set.wbg="0";save()'); await wait(1500); x = await home(); const dy = find(x, /^ПОНЕДЕЛЬНИК$/i), tm = find(x, /^\d+:\d\d$/); log(!!dy && !!tm && dy.b[2] <= tm.b[0], 'long weekday next to the time', [dy && dy.b, tm && tm.b]); execSync('adb exec-out screencap -p > e2e-widget5.png');
+  ws.close();
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   await ev('set.pillsOn=true;log={};set.slots[0].tm="03:00";set.ms.forEach(q=>q.on=0);save();hush()'); sh('am start -n ' + PK + '/.MainActivity'); await wait(3000);
   // 6) великий системний шрифт: слова не рвуться по літерах, кнопки не роздуваються

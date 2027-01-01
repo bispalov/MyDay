@@ -7,7 +7,7 @@
             <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp" android:textSize="16dp" android:textColor="#A8B3BF" android:visibility="gone" />
             <TextClock android:id="@+id/w_datec" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginTop="2dp" android:textSize="16dp" android:textColor="#A8B3BF" android:format12Hour="d MMMM" android:format24Hour="d MMMM" />
         </LinearLayout>
-        <TextClock android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:includeFontPadding="false" android:textStyle="bold" android:textSize="26dp" android:textColor="#EEF2F5" android:format12Hour="H:mm" android:format24Hour="H:mm" />
+        <TextClock android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:includeFontPadding="false" android:textStyle="bold" android:textSize="34dp" android:textColor="#EEF2F5" android:format12Hour="H:mm" android:format24Hour="H:mm" />
     </LinearLayout>
     <LinearLayout android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="vertical">
 <LinearLayout android:id="@+id/w_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp">
