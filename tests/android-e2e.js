@@ -91,6 +91,10 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   if (await ev('new Date().getHours()*60+new Date().getMinutes()>32&&new Date().getHours()<23')) log(!!find(x, /Перевірте таблетницю/) && !find(x, /Пора прийняти/), 'no mark asks to look', texts(x)); execSync('adb exec-out screencap -p > e2e-widget2.png');
   // вищий віджет (як на звичайному телефоні): обидва рядки
   const dn = +sh('wm density').match(/(\d+)/)[1]; await ev(wset(-3)); await ev('hush()'); ws.close(); sh('wm density ' + Math.round(dn * .78)); await wait(6000); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/) && !!find(x, /Тиск$/), 'both lines on a taller widget', [dn, W, texts(x)]); execSync('adb exec-out screencap -p > e2e-widget3.png');
+  // прозоре тло: без нього й напівпрозоре
+  sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
+  for (const g of ['100', '30']) { await ev(`set.wbg='${g}';save()`); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget transparency ' + g, texts(x)); execSync('adb exec-out screencap -p > e2e-widget' + (g === '100' ? 4 : 5) + '.png') }
+  await ev('set.wbg="0";save()'); ws.close();
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   await ev('set.pillsOn=true;log={};set.slots[0].tm="03:00";set.ms.forEach(q=>q.on=0);save();hush()'); sh('am start -n ' + PK + '/.MainActivity'); await wait(3000);
   // 6) великий системний шрифт: слова не рвуться по літерах, кнопки не роздуваються

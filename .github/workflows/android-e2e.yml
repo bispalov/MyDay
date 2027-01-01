@@ -53,4 +53,4 @@ jobs:
         run: |
           # маленькі знімки прямо в анотаціях (base64): видно вигляд без завантаження файлів
           sudo apt-get install -y -q webp > /dev/null 2>&1 || true
-          for f in e2e-widget e2e-widget2 e2e-widget3; do [ -s $f.png ] || continue; cwebp -quiet -q 35 -resize 360 0 $f.png -o $f.webp && base64 -w0 $f.webp > $f.b64; split -C 3500 -d $f.b64 p_ || true; n=0; for x in p_*; do n=$((n+1)); [ $n -le 5 ] && echo "::notice title=$f $n::$(cat $x)"; done; rm -f p_*; done
+          for f in e2e-widget e2e-widget2 e2e-widget3 e2e-widget4 e2e-widget5; do [ -s $f.png ] || continue; cwebp -quiet -q 35 -resize 360 0 $f.png -o $f.webp && base64 -w0 $f.webp > $f.b64; split -C 3500 -d $f.b64 p_ || true; n=0; for x in p_*; do n=$((n+1)); [ $n -le 5 ] && echo "::notice title=$f $n::$(cat $x)"; done; rm -f p_*; done

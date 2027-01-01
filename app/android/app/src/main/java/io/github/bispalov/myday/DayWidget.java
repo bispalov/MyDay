@@ -97,9 +97,16 @@ public class DayWidget extends AppWidgetProvider {
         Configuration cf = c.getResources().getConfiguration();
         String th = w == null ? "dark" : w.optString("th", "dark");
         boolean light = "light".equals(th) || "auto".equals(th) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
+        // Прозорість, %. Від 60 — завжди світлі літери з темною тінню, як підписи значків: їх видно на будь-яких шпалерах
+        int bg = w == null ? 0 : Math.max(0, Math.min(100, w.optInt("bg", 0)));
+        boolean clear = bg >= 60;
+        light = light && !clear;
         int ink = light ? 0xFF14202B : 0xFFEEF2F5, mute = light ? 0xFF4B5866 : 0xFFA8B3BF, hi = light ? 0xFF7A5200 : 0xFFFFE27A, ok = light ? 0xFF0E6B3A : 0xFF9BE7BC;
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        v.setInt(R.id.w_root, "setBackgroundResource", light ? R.drawable.widget_light : R.drawable.widget_dark);
+        if (bg > 0) { mute = light ? 0xFF2B3844 : 0xFFDCE3E9; if (light) { hi = 0xFF5A3C00; ok = 0xFF084A27; } }   // крізь тло видно шпалери: текст контрастніший
+        int row = clear ? R.layout.widget_row_clear : R.layout.widget_row;
+        RemoteViews v = new RemoteViews(c.getPackageName(), clear ? R.layout.widget_clear : R.layout.widget);
+        v.setImageViewResource(R.id.w_bg, light ? R.drawable.widget_light : R.drawable.widget_dark);
+        v.setInt(R.id.w_bg, "setImageAlpha", 255 * (100 - bg) / 100);
         v.setOnClickPendingIntent(R.id.w_root, open(c, 31, null));
         v.removeAllViews(R.id.w_list);
         // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
@@ -133,7 +140,7 @@ public class DayWidget extends AppWidgetProvider {
         boolean full = rows(st, n, z) <= left;
         for (int i = 0; i < n; i++) {
             WidgetState.Row r = st.rows.get(i);
-            RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
+            RemoteViews x = new RemoteViews(c.getPackageName(), row);
             text(x, R.id.w_icon, Build.VERSION.SDK_INT < 29 && "🩸".equals(r.icon) ? "💧" : r.icon, 20 * z, ink);
             text(x, R.id.w_title, r.title, 17 * z, ink);
             text(x, R.id.w_sub, full || !r.ask ? r.sub : r.sub.substring(r.sub.indexOf(". ") < 0 ? 0 : r.sub.indexOf(". ") + 2), 15 * z, hi);
@@ -142,7 +149,7 @@ public class DayWidget extends AppWidgetProvider {
         }
         if (n > 0) left -= rows(st, n, z);
         else {
-            RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
+            RemoteViews x = new RemoteViews(c.getPackageName(), row);
             x.setViewVisibility(R.id.w_icon, View.GONE);
             x.setViewVisibility(R.id.w_sub, View.GONE);
             text(x, R.id.w_title, w == null ? c.getString(R.string.w_open) : w.optString("none"), 17 * z, w == null ? hi : ok);

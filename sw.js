@@ -1,5 +1,5 @@
 // Версия кэша. При каждом изменении файлов приложения увеличивайте число вместе с APP_VERSION.
-const V = 'myday-v10';
+const V = 'myday-v11';
 const BASE = new URL('./', self.location).pathname, PAGE = BASE + 'index.html', CN = V + ':' + BASE,
       F = ['', 'index.html', 'texts.js', 'help.js', 'chime.mp3', 'manifest.json', 'icon-192.png', 'icon-512.png'].map(f => BASE + f);
 // Удаляем только свои старые кэши: на том же адресе живут другие приложения.
