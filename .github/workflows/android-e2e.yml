@@ -52,5 +52,7 @@ jobs:
         if: always()
         run: |
           # маленькі знімки прямо в анотаціях (base64): видно вигляд без завантаження файлів
-          sudo apt-get install -y -q webp > /dev/null 2>&1 || true
-          for f in e2e-widget e2e-widget2 e2e-widget3 e2e-widget4 e2e-widget5; do [ -s $f.png ] || continue; cwebp -quiet -q 35 -resize 360 0 $f.png -o $f.webp && base64 -w0 $f.webp > $f.b64; split -C 3500 -d $f.b64 p_ || true; n=0; for x in p_*; do n=$((n+1)); [ $n -le 5 ] && echo "::notice title=$f $n::$(cat $x)"; done; rm -f p_*; done
+          # усі знімки — одна картинка (верх екрана), бо анотацій на крок не більше десяти
+          sudo apt-get install -y -q webp imagemagick > /dev/null 2>&1 || true
+          montage $(ls e2e-widget*.png | sort) -crop '100%x32%+0+0' +repage -tile 3x -geometry +4+4 all.png && cwebp -quiet -q 40 all.png -o all.webp && base64 -w0 all.webp > all.b64 || exit 0
+          split -C 3500 -d all.b64 p_; n=0; for x in p_*; do n=$((n+1)); echo "::notice title=e2e-widget $n::$(cat $x)"; done
