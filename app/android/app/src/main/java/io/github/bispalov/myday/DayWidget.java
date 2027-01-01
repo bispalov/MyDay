@@ -80,7 +80,7 @@ public class DayWidget extends AppWidgetProvider {
         v.setViewVisibility(id, View.VISIBLE);
     }
 
-    private static final int[] HEIGHTS = { 60, 90, 110, 125, 150, 175, 200, 230, 260, 300, 350 };
+    private static final int[] HEIGHTS = { 60, 92, 124, 138, 160, 182, 205, 228, 250, 275, 300, 340 };
 
     private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
         if (Build.VERSION.SDK_INT >= 31) {   // готуємо вигляд для різних висот, головний екран сам бере той, що вміщується
