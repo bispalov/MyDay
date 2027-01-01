@@ -54,13 +54,13 @@ final class WidgetState {
         return r;
     }
 
-    static WidgetState of(JSONObject plan, JSONArray done, long now) {
+    static WidgetState of(JSONObject plan, JSONArray done, JSONObject snooze, long now) {
         WidgetState v = new WidgetState();
         JSONObject w = plan.optJSONObject("w");
         if (w == null) return v;
         Set<String> marked = set(done), open = set(w.optJSONArray("left"));
         JSONArray slots = plan.optJSONArray("slots"), evs = plan.optJSONArray("evs");
-        long ask = plan.optInt("ask", 30) * Plan.MIN, askTo = w.optLong("askTo", 0), nextAt = Long.MAX_VALUE;
+        long askTo = w.optLong("askTo", 0), nextAt = Long.MAX_VALUE;
         List<Row> ms = new ArrayList<>();
         for (int d = -1; d <= 7; d++) {
             Calendar day = day(now, d);
@@ -71,11 +71,12 @@ final class WidgetState {
                 String id = s.optString("id"), k = date + "|" + id, tm = s.optString("tm", "08:00"), t = hm(tm) + " " + w.optString("pill");
                 long a = Plan.time(day, tm).getTimeInMillis();
                 if (a < s.optLong("s0", 0)) continue;
-                v.at(a, now); v.at(a + ask, now);
+                long z = snooze.optLong(k, 0), end = Plan.end(plan, a, z);
+                v.at(a, now); v.at(z, now); v.at(end, now);
                 if (open.contains(k)) { if (d == 0) v.rows.add(row("slot", date, id, "💊", t, w.optString("open"), true)); continue; }
                 if (marked.contains(k)) continue;
                 if (a > now) { if (d >= 0 && a < nextAt) { nextAt = a; v.next = when + t; } }
-                else if (now < a + ask && a > askTo) v.rows.add(row("slot", date, id, "💊", t, w.optString("due"), false));
+                else if (now < end && a > askTo) v.rows.add(row("slot", date, id, "💊", t, z > now ? post(w, z) : w.optString("due"), false));
                 else if (d == 0) v.rows.add(row("slot", date, id, "💊", t, w.optString("ask"), true));
             }
             for (int i = 0; evs != null && i < evs.length(); i++) {
@@ -84,10 +85,11 @@ final class WidgetState {
                 String id = e.optString("id"), tm = e.optString("tm", "08:00"), t = hm(tm) + " " + e.optString("n");
                 long a = Plan.time(day, tm).getTimeInMillis();
                 if (a < e.optLong("s0", 0)) continue;
-                v.at(a, now); v.at(a + MEASURE, now);
+                long z = snooze.optLong(date + "|" + id, 0), end = Math.max(a + MEASURE, z > 0 ? z + 30 * Plan.MIN : 0);   // як msEnd в index.html
+                v.at(a, now); v.at(z, now); v.at(end, now);
                 if (marked.contains(date + "|" + id)) continue;
                 if (a > now) { if (d >= 0 && a < nextAt) { nextAt = a; v.next = when + t; } }
-                else if (now < a + MEASURE) ms.add(row("ev", date, id, e.optString("ic"), t, w.optString("ms"), false));
+                else if (now < end) ms.add(row("ev", date, id, e.optString("ic"), t, z > now ? post(w, z) : w.optString("ms"), false));
             }
             if (d == 1) { Calendar m = (Calendar) day.clone(); m.set(Calendar.HOUR_OF_DAY, 0); m.set(Calendar.MINUTE, 0); m.set(Calendar.SECOND, 0); m.set(Calendar.MILLISECOND, 0); v.at(m.getTimeInMillis(), now); }
         }
@@ -96,6 +98,12 @@ final class WidgetState {
         ms.sort(c);
         v.rows.addAll(ms);   // таблетки завжди перші
         return v;
+    }
+
+    private static String post(JSONObject w, long z) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(z);
+        return w.optString("post") + " " + String.format(java.util.Locale.ROOT, "%d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
     }
 
     private static String time(String title) { return title.charAt(1) == ':' ? "0" + title : title; }

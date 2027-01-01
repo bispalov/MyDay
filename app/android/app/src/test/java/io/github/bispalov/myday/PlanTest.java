@@ -78,8 +78,17 @@ public class PlanTest {
         h = Plan.next(p, NO, NZ, h.at); eq(h, at(2026, 12, 31, 8, 0), "ev", "msbp0800"); assertEquals("P", h.title);
         eq(Plan.next(p, new JSONArray("['2026-12-31|d','2026-12-31|m']"), NZ, h.at), at(2026, 12, 31, 19, 30), "ev", "msbp1930");
     }
+    @Test public void postponed() throws Exception {
+        JSONObject z = new JSONObject().put("2026-12-31|m", at(2026, 12, 31, 9, 0));   // з 8:00 на 9:00
+        Plan.Hit h = Plan.next(plan(3), NO, z, at(2026, 12, 31, 8, 1)); eq(h, at(2026, 12, 31, 9, 0), "slot", "m");   // до 9:00 тиша
+        h = Plan.next(plan(3), NO, z, h.at); eq(h, at(2026, 12, 31, 9, 10), "slot", "m");
+        h = Plan.next(plan(3), NO, z, h.at); eq(h, at(2026, 12, 31, 9, 20), "ask", "m");
+        h = Plan.next(plan(3), NO, z, h.at); eq(h, at(2026, 12, 31, 14, 0), "slot", "d");
+        assertFalse(Plan.pillDue(plan(3), NO, z, at(2026, 12, 31, 8, 30)));   // вимірювання не чекає на відкладені таблетки
+        assertTrue(Plan.pillDue(plan(3), NO, z, at(2026, 12, 31, 9, 5))); assertFalse(Plan.pillDue(plan(3), NO, z, at(2026, 12, 31, 9, 30)));
+    }
     @Test public void pillDue() throws Exception {
-        assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 0))); assertTrue(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 8, 29)));
-        assertFalse(Plan.pillDue(plan(3), new JSONArray("['2026-12-31|m']"), at(2026, 12, 31, 8, 5))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 9, 0))); assertFalse(Plan.pillDue(plan(3), NO, at(2026, 12, 31, 7, 59)));
+        assertTrue(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 8, 0))); assertTrue(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 8, 29)));
+        assertFalse(Plan.pillDue(plan(3), new JSONArray("['2026-12-31|m']"), NZ, at(2026, 12, 31, 8, 5))); assertFalse(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 9, 0))); assertFalse(Plan.pillDue(plan(3), NO, NZ, at(2026, 12, 31, 7, 59)));
     }
 }

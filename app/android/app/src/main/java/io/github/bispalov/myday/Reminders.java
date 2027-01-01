@@ -27,7 +27,7 @@ final class Reminders {
     }
 
     static boolean pillDue(Context c) {
-        try { return Plan.pillDue(plan(c), new JSONArray(prefs(c).getString("done", "[]")), System.currentTimeMillis()); } catch (Exception e) { return false; }
+        try { return Plan.pillDue(plan(c), new JSONArray(prefs(c).getString("done", "[]")), new JSONObject(prefs(c).getString("snooze", "{}")), System.currentTimeMillis()); } catch (Exception e) { return false; }
     }
 
     static void schedule(Context c) {

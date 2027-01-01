@@ -73,6 +73,7 @@ main .sp{flex:1 1 auto}
 .g2 button{min-height:130px;border-width:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:calc(clamp(17px,5.8vw,24px)*var(--ts,1));line-height:1.15}
 .eb{width:80px;max-width:100%;height:58px;border:4px solid var(--mute);border-radius:12px;display:flex;align-items:center;justify-content:center}
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px*var(--ts,1)),1fr));gap:8px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sn{display:flex;flex-direction:column;gap:6px}.sn p{margin:0}.snr{display:flex;gap:8px}.snr button{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:8px 2px;font-size:calc(clamp(13px,4.5vw,19px)*var(--ts,1))}.snr .s{display:block;font-weight:500;color:var(--mute);font-size:.85em}
 .g3 button{font-size:calc(clamp(13px,4.3vw,18px)*var(--ts,1));padding:6px 2px;line-height:1.2}
 .lk span{font-size:30px;line-height:1}
 .ics{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}.ics button{font-size:24px;padding:0}
@@ -142,7 +143,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=11,GH='bispalov/MyDay';
+const APP_VERSION=12,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -154,7 +155,7 @@ const DB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=
 const defLang=(()=>{const l=(navigator.language||'uk').slice(0,2).toLowerCase();return l==='ru'||l==='en'?l:'uk'})();
 const DEF={lang:defLang,theme:'dark',wbg:'0',txt:'m',lock:true,ready:false,pillsOn:false,src:'box',
   slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'d',tm:'14:00',days:[0,0,0,0,0,0,0]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],
-  al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},rep:3,lateOk:0,missNote:'',tour:true,kin:[],evs:[],fill:{on:false,day:0,tm:'18:00',done:''},updAuto:true,
+  al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},rep:3,snP:30,snM:60,lateOk:0,missNote:'',tour:true,kin:[],evs:[],fill:{on:false,day:0,tm:'18:00',done:''},updAuto:true,
   // Дела для «Отметить»: old — через сколько часов проверить ещё раз (0 — не важно), ph — предлагать фото, star — на главном. t — своё название
   acts:[['eat','🍲'],['walk','🚶'],['ex','🗣'],['call','📞'],['guest','👪'],['photo','📷'],['light','💡',3],['iron','iron',3],['stove','🔥',3],['window','🪟',3],['door','🚪',3],['water','🚰',3,0]].map(([id,i,old=0,on=1])=>({id,i,old,on,ph:0,star:0})),
   lists:[{id:'bed',i:'🌙',acts:['stove','iron','window','door','light'],on:1,star:0},{id:'out',i:'🧥',acts:['stove','iron','window','light','door'],on:1,star:0,take:1}],
@@ -189,16 +190,30 @@ const sorted=()=>[...set.slots].sort((a,b)=>a.tm<b.tm?-1:1);
 // Прошлые дни показываем по расписанию, которое действовало тогда: его снимок лежит в журнале (_p)
 function plan(k){const p=log[k]&&log[k]._p;if(p&&k<key(new Date()))return p;if(!set.pillsOn)return[];const w=kd(k).getDay();return sorted().filter(s=>s.days[w]&&(mark(k,s.id)||+at(k,s.tm)>=(s.since||0))).map(s=>({id:s.id,name:s.name,tm:s.tm}))}
 function snap(){const k=key(new Date());if(!set.pillsOn)return;const p=plan(k),o=log[k]||(log[k]={});if(JSON.stringify(o._p)!==JSON.stringify(p)){o._p=p;LS.set('log',log)}}
-const MIN=60000,EARLY=60,askAfter=()=>Math.max(30,set.rep*10);
+const SN=[15,30,60],MIN=60000,EARLY=60,askAfter=()=>Math.max(30,set.rep*10);
 const mark=(k,id)=>log[k]&&log[k][id];
 // Приём был до загрузки копии данных: выпит ли он, копия может не знать — сначала посмотреть в таблетницу.
 // Если таблетки лежат и обычное время ещё не вышло, их можно принять как всегда
 const old=(k,s)=>+at(k,s.tm)<=(set.askTo||0),lateLim=(k,s)=>Math.max(set.lateOk,old(k,s)?askAfter():0);
 // Состояние приёма: ok, empty, no — решено; wait, early, due — впереди и сейчас; late — опоздание, которое разрешил врач;
 // left — «таблетки лежат, спросите близких»; ask — отметки нет: проверить таблетницу, а не «выпейте»
+// Отложено (snz — до какого времени): до него не «пора», после — сигнал и ещё один повтор. Те же правила — Plan.end и WidgetState
+const snzOf=(k,id)=>snz[k+'|'+id]||0,post=(k,id)=>snzOf(k,id)>Date.now();
+const dueEnd=(k,s)=>{const z=snzOf(k,s.id);return Math.max(+at(k,s.tm)+askAfter()*MIN,z&&z+Math.min(set.rep,2)*10*MIN)};
+// Предел отсрочки: от назначенного времени и не дальше середины промежутка до следующего такого же приёма
+const snLim=(a,min,next)=>{const n=next.filter(x=>x>a);return a+Math.min(min*MIN,n.length?(Math.min(...n)-a)/2:Infinity)};
+const days2=(k,fn)=>[k,key(day(kd(k),1))].flatMap(fn);
+const pillLim=(k,s)=>snLim(+at(k,s.tm),set.snP,days2(k,q=>plan(q).map(x=>+at(q,x.tm))));
+const msLim=z=>snLim(+at(z.k,z.tm),set.snM,days2(z.k,q=>msSlots(q).filter(x=>x.x.id===z.x.id).map(x=>+at(q,x.tm))));
+// Кнопки «15 минут, 30 минут, 1 час»: одно нажатие. Что выходит за предел, не показываем
+function snRow(q,lim,max,ms,demo){const t=L().sn,fit=()=>SN.filter(v=>demo||Date.now()+v*MIN<=lim+5*MIN),to=v=>demo?Date.now()+v*MIN:Math.min(Date.now()+v*MIN,lim),o=fit();
+  if(!o.length)return max?h('p','ct mut',t.end):'';const g=h('div','sn');g.id='snzB';g.append(h('p','ct mut','⏰ '+t.q));const r=h('div','snr'),S_=o.map(v=>{const s=h('span','s',f(t.to,{t:hm(to(v))})),b=B('',t.k[v],()=>{hush();if(demo){go(isSet(prev)?prev:'main');return}
+    let z=to(v);if(z<Date.now()+MIN){render();return}if(z===lim)z+=ms?21500:1500;while(Object.values(snz).includes(z))z+=1500;   // сигналы не должны прийтись на одну и ту же миллисекунду
+    snz[q]=z;saveLog();toast(f(t.ok,{t:hm(z)}));go('main')});b.append(s);r.append(b);return s});g.append(r);
+  g.up=()=>{if(fit().length!==o.length)render();else S_.forEach((s,i)=>{s.textContent=f(t.to,{t:hm(to(o[i]))})})};return g}
 function st(k,s){const m=mark(k,s.id),n=(Date.now()-at(k,s.tm))/MIN;
   if(m&&m.s==='late')return n<=lateLim(k,s)?'late':'left';
-  if(m)return m.s;if(n<-EARLY)return'wait';if(n<0)return'early';return n<askAfter()&&!old(k,s)?'due':'ask'}
+  if(m)return m.s;if(n<-EARLY)return'wait';if(n<0)return'early';return Date.now()<dueEnd(k,s)&&!old(k,s)?'due':'ask'}
 function items(){const t=new Date(),k=key(t),y=key(day(t,-1)),r=plan(k).map(s=>({k,s,st:st(k,s)}));
   // приём перед полуночью: окно может закончиться уже завтра
   plan(y).forEach(s=>{const x=st(y,s);if(x==='due'||x==='late')r.unshift({k:y,s,st:x})});return r}
@@ -224,7 +239,7 @@ function nativePlan(){const t=L();return{w:{...t.wg.p,ask:set.src==='box'?t.wg.p
 function sync(){if(!window.NATIVE)return;const done=[];for(let i=-2;i<2;i++){const k=key(day(new Date(),i));for(const id in log[k]||{})if(id!=='_p')done.push(k+'|'+id)}done.push(...Object.keys(evd));
   NATIVE.plugin.sync({plan:JSON.stringify(nativePlan()),done:JSON.stringify(done),snooze:JSON.stringify(snz)}).catch(()=>{})}
 function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms[a-z]{2}\d{4}$/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
-const pillNow=()=>items().find(x=>x.st==='due');
+const pillNow=()=>items().find(x=>x.st==='due'&&!post(x.k,x.s.id));
 function openSlot(k,id){const s=(plan(k)||[]).find(x=>x.id===id)||slot(id);if(!s){go('main');return}const x=st(k,s);
   if(x==='due'||x==='early'||x==='late')go('rem',{k,id});else if(x==='ask')go('ask',{k,id});else if(x==='left')go('left',{k,id});else go('pills')}
 
@@ -291,10 +306,11 @@ S.main=m=>{const t=L(),n=new Date(),p=partOf(n);head(t.today,{logo:1});const say
   if(!set.ready)m.append(tile('hi','⚙️','',t.suTile,()=>go('wiz')));
   const I=items(),add=(c,i,s,x,fn)=>{m.append(tile(c,i,s,x,fn));say.push(s+'. '+x+'.')};let open=0;
   I.forEach(x=>{const P=sPills(x.s),a={k:x.k,id:x.s.id};
-    if(x.st==='due'||x.st==='late'){open++;add('hi','💊',P,t.dueTile,()=>go('rem',a))}
+    if(x.st==='due'&&post(x.k,x.s.id)){open++;add('','⏰',P,f(t.sn.on,{t:hm(snzOf(x.k,x.s.id))}),()=>go('rem',a))}
+    else if(x.st==='due'||x.st==='late'){open++;add('hi','💊',P,t.dueTile,()=>go('rem',a))}
     else if(x.st==='ask'){open++;add('hi','❔',P,t.askTile,()=>go('ask',a))}
     else if(x.st==='left'){open++;add('no','✋',P,t.leftTile,()=>go('left',a))}});
-  msDue().forEach(({k,id,x})=>add('hi',ico(MK[x.id].i),msN(x.id),t.ms.tile,()=>go('msr',{k,id})));const ES=evSoon(),MS=msDue().length;ES.forEach(({k,e})=>add('hi',e.i,f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),e.tk?t.tk.tile:t.tk.tile0,()=>go('evr',{k,id:e.id})));
+  msDue().forEach(({k,id,x})=>post(k,id)?add('','⏰',msN(x.id),f(t.sn.on,{t:hm(snzOf(k,id))}),()=>go('msr',{k,id})):add('hi',ico(MK[x.id].i),msN(x.id),t.ms.tile,()=>go('msr',{k,id})));const ES=evSoon(),MS=msDue().length;ES.forEach(({k,e})=>add('hi',e.i,f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),e.tk?t.tk.tile:t.tk.tile0,()=>go('evr',{k,id:e.id})));
   const done=I.filter(x=>['ok','empty','no'].includes(x.st)).sort((a,b)=>mark(a.k,a.s.id).at-mark(b.k,b.s.id).at).pop();
   if(done){const a=mark(done.k,done.s.id),x=done.st==='ok'?'✓ '+f(t.took,{t:hm(a.at)}):done.st==='empty'?'✓ '+t.emptyM:t.skipM;const b=tile(done.st==='no'?'':'ok','💊',sPills(done.s),x,()=>go('pills'));say.push(sPills(done.s)+'. '+x.replace('✓ ','')+'.');
     if(!open){b.querySelector('.b').append(h('div','',t.notNow));say.push(t.notNow+'.')}m.append(b)}
@@ -313,7 +329,7 @@ function fillAsk(){const t=L();modal(h('h2','ttl hic','🔁 '+t.fillT),B('big go
 /* ---- Напоминание ---- */
 S.rem=m=>{const t=L(),demo=arg.demo,k=demo?key(new Date()):arg.k,s=demo?sorted()[0]||DEF.slots[0]:slot(arg.id)||plan(k).find(x=>x.id===arg.id);head(t.pills);
   const x=demo?'due':st(k,s);if(!demo&&!['due','early','late'].includes(x)){openSlot(k,arg.id);return}
-  const ti=f(x==='early'?t.soon:x==='late'?t.late:t.time,{p:sPillsL(s)});m.append(h('h2','ttl hic',ti));sayTxt=ti+'. ';
+  const ti=!demo&&x==='due'&&post(k,s.id)?sPills(s)+': '+lc(f(t.sn.on,{t:hm(snzOf(k,s.id))})):f(x==='early'?t.soon:x==='late'?t.late:t.time,{p:sPillsL(s)});m.append(h('h2','ttl hic',ti));sayTxt=ti+'. ';
   const wd=cap(t.wd[kd(k).getDay()]);
   if(set.src==='box'){m.append(h('p','ct',t.open+' ',h('b','hic',wd+', '+sName(s))));sayTxt+=t.open+' '+wd+', '+sName(s)+'. '}
   else m.append(h('p','ct',wd+', '+tmS(s.tm)));
@@ -324,7 +340,7 @@ S.rem=m=>{const t=L(),demo=arg.demo,k=demo?key(new Date()):arg.k,s=demo?sorted()
   const end=()=>{hush();go(isSet(prev)?prev:'main')};
   m.append(Object.assign(B('big go','✓ '+t.taken,()=>{hush();if(demo){end();return}setMark(k,s.id,'ok');go('done',{k,id:s.id})}),{id:'taken'}));
   if(set.src==='box'&&!demo&&x!=='early')m.append(B('quiet',t.emptyAlready,()=>{hush();setMark(k,s.id,'empty');go('done',{k,id:s.id})}));
-  if(x==='due')m.append(Object.assign(B('quiet','⏰ '+t.snooze,()=>{hush();if(demo){end();return}snz[k+'|'+s.id]=Date.now()+10*MIN;saveLog();toast(t.snoozed);go('main')}),{id:'snzB'}))};
+  if(x==='due')m.append(snRow(k+'|'+s.id,demo?0:pillLim(k,s),set.snP,0,demo))};
 
 /* ---- Готово ---- */
 S.done=m=>{const t=L(),s=slot(arg.id)||plan(arg.k).find(x=>x.id===arg.id),a=mark(arg.k,arg.id);head(t.pills);if(!a){go('main');return}
@@ -337,7 +353,7 @@ S.done=m=>{const t=L(),s=slot(arg.id)||plan(arg.k).find(x=>x.id===arg.id),a=mark
 
 /* ---- Таблетки сегодня ---- */
 S.pills=m=>{const t=L(),k=key(new Date()),I=items();head(t.pills);const q=nextPill(),open=I.filter(x=>['due','late','ask','left'].includes(x.st)),done=I.filter(x=>x.st==='ok').pop();sayTxt='';
-  open.forEach(x=>{const y=x.st==='ask'?t.askTile:x.st==='left'?t.leftTile:t.dueTile;m.append(tile(x.st==='left'?'no':'hi','💊',sPills(x.s),y,()=>openSlot(x.k,x.s.id)));sayTxt+=sPills(x.s)+'. '+y+'. '});
+  open.forEach(x=>{const y=x.st==='ask'?t.askTile:x.st==='left'?t.leftTile:post(x.k,x.s.id)?f(t.sn.on,{t:hm(snzOf(x.k,x.s.id))}):t.dueTile;m.append(tile(x.st==='left'?'no':post(x.k,x.s.id)?'':'hi','💊',sPills(x.s),y,()=>openSlot(x.k,x.s.id)));sayTxt+=sPills(x.s)+'. '+y+'. '});
   if(!open.length&&set.pillsOn){const c=h('div','card ok',h('h2','okc',I.length?t.notNow:t.noPillsToday));if(done){const y=f(t.already,{p:sPills(done.s),t:hm(mark(done.k,done.s.id).at)});c.append(h('p','',y));sayTxt+=y+' '}m.append(c);sayTxt=(I.length?t.notNow:t.noPillsToday)+'. '+sayTxt}
   if(I.length)m.append(boxView(k));
   if(q){const c=h('div','card',h('p','mut',t.nextP),h('p','',(SE[q.s.id]||'💊')+' '+sPills(q.s)+', '+nextTxt(q)),h('p','mut',window.NATIVE?t.phoneWill:t.webWill));m.append(c);sayTxt+=t.nextP+' '+sPills(q.s)+', '+nextTxt(q)+'.';
@@ -470,21 +486,22 @@ const msOf=id=>set.ms.find(x=>x.id===id),msFld=(id,i,u)=>{const x=MK[id].F[i||0]
   msHas=e=>e[MK[e.k].F[0].k]!=null,msV=e=>{const x=msFld(e.k),v=e[x.k];return x.u?+cv(v,e.u,msOf(e.k).u).toFixed(x.d):v},msU=(id,u)=>id==='ox'?' %':MK[id].F[0].u?' '+L().ms.u[u||msOf(id).u]:'',msT=(o,id,k)=>L().ms[o][id+'.'+k]||L().ms[o][k],msOn=()=>set.ms.filter(x=>x.on&&MK[x.id]),msN=id=>L().ms.k[id],msId=(x,tm)=>'ms'+x.id+tm.replace(':','');
 const msWin=120*MIN;   // сколько ждать измерения после назначенного времени
 const msSlots=k=>msOn().flatMap(x=>x.days[kd(k).getDay()]?x.tms.map(tm=>({x,tm,k,id:msId(x,tm)})):[]).filter(z=>+at(z.k,z.tm)>=(z.x.since||0));
-const msDue=()=>{const n=Date.now(),t=new Date();return[key(day(t,-1)),key(t)].flatMap(msSlots).filter(z=>{const a=+at(z.k,z.tm);return n>=a&&n<a+msWin&&!evd[z.k+'|'+z.id]})};
+const msEnd=z=>{const q=snzOf(z.k,z.id);return Math.max(+at(z.k,z.tm)+msWin,q&&q+30*MIN)};
+const msDue=()=>{const n=Date.now(),t=new Date();return[key(day(t,-1)),key(t)].flatMap(msSlots).filter(z=>{const a=+at(z.k,z.tm);return n>=a&&n<msEnd(z)&&!evd[z.k+'|'+z.id]})};
 const msVal=e=>e.k==='bp'?e.a+'/'+e.b:msNum(msV(e),msFld(e.k).d)+msU(e.k),msTxt=e=>msHas(e)?msVal(e):'📷 '+L().ms.noNum,
   msSub=e=>[e.p?L().ms.f.p.toLowerCase()+' '+e.p:'',e.c?L().ms.c[e.c].toLowerCase():''].filter(Boolean).join(', '),
   msFull=e=>!msHas(e)?L().ms.noNum:(e.k==='bp'?f(L().ms.say,{a:e.a,b:e.b}):e.k==='gl'?msNum(msV(e),msFld('gl').d):msVal(e))+(msSub(e)?', '+msSub(e):'');
 const msLast=id=>{const n=Date.now()+MIN;return mlog.filter(e=>e.k===id&&e.at<=n).pop()},msWhen=e=>whenTxt({k:key(new Date(e.at)),at:e.at});
 const msStore=()=>{mlog.sort((a,b)=>a.at-b.at);return LS.set('ms',mlog)};
 // Любая запись закрывает назначенное время: от часа до него и пока оно ждёт
-function msClose(id){const n=Date.now(),t=new Date();[key(day(t,-1)),key(t),key(day(t,1))].flatMap(msSlots).forEach(z=>{const a=+at(z.k,z.tm);if(z.x.id===id&&n>=a-60*MIN&&n<a+msWin){evd[z.k+'|'+z.id]=1;delete snz[z.k+'|'+z.id]}});LS.set('evd',evd);saveLog()}
+function msClose(id){const n=Date.now(),t=new Date();[key(day(t,-1)),key(t),key(day(t,1))].flatMap(msSlots).forEach(z=>{const a=+at(z.k,z.tm);if(z.x.id===id&&n>=a-60*MIN&&n<msEnd(z)){evd[z.k+'|'+z.id]=1;delete snz[z.k+'|'+z.id]}});LS.set('evd',evd);saveLog()}
 function msDel(e){mlog=mlog.filter(x=>x!==e);if(e.ph)DB.del(e.ph);msStore()}
 const msOut=e=>{if(!msHas(e))return false;const l=msOf(e.k).lim||[],v=msV(e);return!!(l[0]&&v>l[0]||l[1]&&v<l[1]||l[2]&&e.b>l[2]||l[3]&&e.b<l[3])};
 /* Напоминание */
 S.msr=m=>{const t=L(),{k,id}=arg,z=msSlots(k).find(x=>x.id===id);if(!z||evd[k+'|'+id]){go('main');return}const x=z.x,q=t.ms;head(q.t);
-  const ti=q.time[x.id];m.append(h('div','ct msI',ico(MK[x.id].i)),h('h2','ttl hic',ti),h('p','ct',q.rest[x.id]));sayTxt=ti+'. '+q.rest[x.id];
-  const w=h('div','card',h('p','ct',cap(t.wd[kd(k).getDay()])+', '+tmS(z.tm)));m.append(w,h('div','sp'),Object.assign(B('big go','✏️ '+q.put,()=>{hush();go('msi',{id:x.id})}),{id:'msPut'}),
-    B('quiet','⏰ '+t.snooze,()=>{hush();snz[k+'|'+id]=Date.now()+10*MIN;saveLog();toast(t.snoozed);go('main')}),B('quiet',q.skip,()=>{hush();evd[k+'|'+id]=1;LS.set('evd',evd);delete snz[k+'|'+id];saveLog();go('main')}))};
+  const ti=post(k,id)?msN(x.id)+': '+lc(f(t.sn.on,{t:hm(snzOf(k,id))})):q.time[x.id];m.append(h('div','ct msI',ico(MK[x.id].i)),h('h2','ttl hic',ti),h('p','ct',q.rest[x.id]));sayTxt=ti+'. '+q.rest[x.id];
+  const w=h('div','card',h('p','ct',cap(t.wd[kd(k).getDay()])+', '+tmS(z.tm)));m.append(w,h('div','sp'),Object.assign(B('big go','✏️ '+q.put,()=>{hush();go('msi',{id:x.id})}),{id:'msPut'}),snRow(k+'|'+id,msLim(z),set.snM,1),
+    B('quiet',q.skip,()=>{hush();evd[k+'|'+id]=1;LS.set('evd',evd);delete snz[k+'|'+id];saveLog();go('main')}))};
 /* Последнее значение */
 S.ms=m=>{const t=L(),q=t.ms,id=arg.id||'bp',e=msLast(id);if(!msOf(id)){go('main');return}head(msN(id));
   m.append(h('div','ct msI',ico(MK[id].i)),h('div','card',h('p','ct mut',q.last),h('p','ttl',e?msTxt(e):q.none),e&&msSub(e)?h('p','ct',cap(msSub(e))):null,e?h('p','ct',msWhen(e)):null));sayTxt=msN(id)+'. '+q.last+' '+(e?msFull(e)+', '+msWhen(e):q.none)+'.';
@@ -636,7 +653,8 @@ S.slot=m=>{const t=L(),s=arg.id&&slot(arg.id),std=s&&t.sN[s.id];head(s?sName(s):
     if(q.tm!==tm)q.since=Date.now();q.tm=tm;q.note=nt;if(t.sN[q.id]===n)delete q.name;else q.name=n;save();snap();go(WZ?'wiz':'s_p')}));
   if(s&&set.slots.length>1)m.append(B('noc','🗑 '+t.slotDel,()=>modal(h('h2','ttl',t.slotDel+'?'),h('div','row',B('',t.keep,closeModal),B('noc',t.del,()=>{set.slots=set.slots.filter(x=>x!==s);save();snap();go(WZ?'wiz':'s_p')})))))};
 let REC=null;
-S.s_a=m=>{head(L().s_a,{win:1});alertForm(m)};
+S.s_a=m=>{const t=L().sn,c=h('div','card',h('p','hic',t.setT+':'),h('p','note',t.setN)),pick=(s,k)=>seg(Object.entries(t.L),set[k],v=>{set[k]=+v;save()});c.id='snLim';head(L().s_a,{win:1});alertForm(m);
+  c.append(h('p','',t.p),pick(t.p,'snP'));if(set.snP>30)c.append(h('p','note',t.ask));c.append(h('p','',t.m),pick(t.m,'snM'));m.append(c)};
 function alertForm(m){const t=L();m.append(h('div','opt',h('span','i','📝'),h('span','b',t.aText,h('span','s',t.aTextN)),h('span','k okc','✓')));
   const I={pic:'🖼',mel:'🎵',voice:'🗣',own:'🎙',vib:'📳',light:'🔦'};
   Object.keys(I).forEach(k=>{if(k==='light'&&!window.NATIVE)return;m.append(opt(I[k],t.aK[k],t.aN[k],!!set.al[k],async()=>{if(k==='own'&&!set.al.own&&!(await DB.get('voice'))){toast(t.recNeed);recBox();return}set.al[k]=set.al[k]?0:1;if(set.al.own&&set.al.voice)set.al[k==='own'?'voice':'own']=0;save();render()}));
@@ -753,7 +771,7 @@ function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q
   // дела и списки; в копии до версии 3 их нет — берём обычные
   const items1=(v,d,n,more)=>{if(!Array.isArray(v))return JSON.parse(JSON.stringify(d));const u={};return arr(v).filter(a=>ID.test(a.id)&&!u[a.id]&&(u[a.id]=1)&&(str(a.t,40)||L().logK[a.id]||L().mk.lists[a.id])).slice(0,n).map(a=>({id:a.id,i:str(a.i,8)||'⭐',...(str(a.t,40)?{t:str(a.t,40)}:{}),on:a.on?1:0,star:a.star?1:0,...more(a)}))};
   const set1={...DEF,lang:one(q.lang,['uk','ru','en'],set.lang),theme:one(q.theme,['dark','light','auto'],'dark'),wbg:one(q.wbg,['0','30','60','100'],'0'),txt:one(q.txt,['m','l','xl'],'m'),lock:q.lock!==false,ready:true,pillsOn:!!q.pillsOn,src:one(q.src,['box','packs','photo'],'box'),slots:S1,al,
-    rep:one(q.rep,[1,3,6],3),lateOk:one(q.lateOk,[0,60,120,180],0),missNote:str(q.missNote,400),tour:q.tour!==false,updAuto:q.updAuto!==false,
+    rep:one(q.rep,[1,3,6],3),snP:one(q.snP,[0,30,60,120],30),snM:one(q.snM,[0,30,60,120],60),lateOk:one(q.lateOk,[0,60,120,180],0),missNote:str(q.missNote,400),tour:q.tour!==false,updAuto:q.updAuto!==false,
     acts:items1(q.acts,DEF.acts,60,a=>({old:one(a.old,[0,1,3,12],0),ph:a.ph?1:0})),lists:[],uid:str(q.uid,40),
     kin:arr(q.kin).slice(0,4).map(x=>({n:str(x.n,30),p:str(x.p,30)})).filter(x=>x.p),
     evs:arr(q.evs).slice(0,200).filter(e=>ID.test(e.id)&&TM.test(e.tm)&&e.t&&(DK.test(e.date)||ds(e.days))).map(e=>({id:e.id,i:str(e.i,8),t:str(e.t,40),tm:e.tm,days:ds(e.days)||[0,0,0,0,0,0,0],...(DK.test(e.date)?{date:e.date}:{}),al:one(e.al,[0,15,30,60,120],0),tk:e.tk?1:0,th:(Array.isArray(e.th)?e.th:[]).filter(x=>ID.test(x)).slice(0,15)})),
@@ -784,7 +802,7 @@ async function backupApply(o){const t=L(),same=!!o.set.uid&&o.set.uid===set.uid;
    Шаги экрана: селекторы, тексты — T.<язык>.tour[экран] в том же порядке; невидимое пропускается. Жёлтая рамка #tourHole, окно #tourBox;
    нажатия мимо окна гасятся. Напоминание важнее: go() закрывает обучение, а при неотмеченных таблетках оно не предлагается. */
 const TOURS={main:['.day','.tile','#markB','#wasB','#bar','#gear','#helpB'],rem:['.ttl','.box','#taken','#snzB'],pills:['.card','.box','#weekB'],mark:['#msT','#lists','#acts'],day:['.tabs','.evl','#markB'],
-  set:['[data-k=s_p]','[data-k=s_ms]','[data-k=s_a]','[data-k=s_l]','[data-k=s_k]','[data-k=s_m]','[data-k=s_h]','[data-k=s_d]','#closeW'],s_p:['.g3','.grid','.grid .on','#pDone'],s_a:['.opt','button.opt','#tryB'],s_l:['.opt','#aAdd','.lopt'],s_c:['button.opt','#autoB','#testB'],s_d:['#bSave','#bLoad'],s_w:['.card','#wAdd','#wBg'],
+  set:['[data-k=s_p]','[data-k=s_ms]','[data-k=s_a]','[data-k=s_l]','[data-k=s_k]','[data-k=s_m]','[data-k=s_h]','[data-k=s_d]','#closeW'],s_p:['.g3','.grid','.grid .on','#pDone'],s_a:['.opt','button.opt','#tryB','#snLim'],s_l:['.opt','#aAdd','.lopt'],s_c:['button.opt','#autoB','#testB'],s_d:['#bSave','#bLoad'],s_w:['.card','#wAdd','#wBg'],
   s_ms:['[data-m=bp]','[data-m=tm]','#msTry'],s_mk:['#msOnB','#msT0','.wk','#msL0','#msNote','#msSave'],msi:['#main .ttl','.mon','.keys','#msNext','#msPh'],ms:['.card','#msPut','#msHist'],msh:['.tabs','.avg','.chart','.evl','#msSend','#msPrint']};
 let TOUR=null,tourT=null;
 const tourName=s=>s==='main'?L().homeS:s==='rem'?L().tourRem:s==='pills'?L().noPillsTour:s==='day'?L().myday:s==='mark'?L().mk.t:s==='set'?L().settings:L().ms.les[s]||L()[s];
@@ -833,10 +851,10 @@ function fitWords(){const pr=h('i');pr.style.cssText='position:absolute;font-siz
   a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<60&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=(z-1)/fz+'px'}})}
 let sig='',rung=LS.get('rung',''),evRung=LS.get('evRung',{});
 function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
-  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id).join();
-  // Пора: открыть напоминание самому. Каждый повтор — один раз; после «через 10 минут» не мешать
-  const d=I.find(x=>x.st==='due');
-  if(d){const id=d.k+'|'+d.s.id,z=snz[id]||0,q=id+'|'+Math.min(set.rep-1,Math.floor((Date.now()-at(d.k,d.s.tm))/(10*MIN)))+(z&&Date.now()>=z?'z':'');
+  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id+post(z.k,z.id)).join()+I.map(x=>post(x.k,x.s.id)).join();const u=$('#snzB');if(u&&u.up)u.up();
+  // Пора: открыть напоминание самому. Каждый повтор — один раз; до отложенного времени не мешать
+  const d=I.find(x=>x.st==='due'&&!post(x.k,x.s.id));
+  if(d){const id=d.k+'|'+d.s.id,z=snz[id]||0,i=Math.floor((Date.now()-(z||at(d.k,d.s.tm)))/(10*MIN)),q=id+'|'+Math.min((z?Math.min(set.rep,2):set.rep)-1,i)+(z?'z'+z:'');
     if(q!==rung&&Date.now()>=z&&!isSet(scr)&&document.visibilityState==='visible'){rung=q;LS.set('rung',q);sig=g;go('rem',{k:d.k,id:d.s.id});if(!window.NATIVE)webAlert(sayTxt);return}}
   // Скоро дело: таблетки важнее, начатое действие не прерываем
   if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd'].includes(scr)&&document.visibilityState==='visible'){const v=[...msDue().map(z=>({k:z.k,e:{id:z.id},ms:1})),...evSoon()].find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});

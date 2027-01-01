@@ -46,7 +46,7 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   await wait(3000); log(/NotificationRecord.*myday/.test(sh('dumpsys notification --noredact | grep NotificationRecord')), 'notification shown');
   sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect(); log(await ev('scr') === 'rem', 'opens on the reminder', await ev('scr'));
   // 4) відкласти: сигнал замовк
-  await ev('[...document.querySelectorAll("#main button")].find(b=>/⏰/.test(b.textContent)).click()'); await wait(1500); log(await ev('scr') === 'main' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'snooze silences');
+  await ev('document.querySelector("#snzB button").click()'); await wait(1500); log(await ev('scr') === 'main' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'snooze silences');
   // 4б) справа під час таблеток: окреме сповіщення, екран таблеток лишається; після відмітки — сама справа з речами
   log(true, 'slot 3 + event', await ev(setup(2))); await ev('(()=>{const n=new Date(Date.now()+18*60000);set.evs=[{id:"v",i:"🩺",t:"Лікар",tm:pad(n.getHours())+":"+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],al:15,tk:1,th:[]}];evd={};evRung={};save()})()');
   ws.close(); sh('input keyevent 3'); await wait(1000); sh('input keyevent 26'); const nts = () => [...new Set([...sh('dumpsys notification --noredact | grep NotificationRecord').matchAll(/NotificationRecord\(.*?pkg=io\.github\.bispalov\.myday .*?id=(\d+)/g)].map(m => m[1]))].filter(x => x !== '2147483647').sort().join(); // без зведення групи, яке додає сам Android
@@ -84,6 +84,8 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log(!!find(x, /^\d+:\d\d Таблетки$/) && !!find(x, /Пора прийняти/) && !!find(x, /Тиск|Ще: 1/), 'widget shows pills and pressure', texts(x)); const wb = find(x, /^\d+:\d\d Таблетки$/); execSync('adb exec-out screencap -p > e2e-widget.png');
   tap(wb); await wait(4000); log(new RegExp(PK).test(top()) && await ev('scr') === 'rem', 'tap opens the reminder', await ev('scr')); await ev('document.querySelector("#taken").click()'); await wait(1000);
   x = await home(); log(!find(x, /Пора прийняти/) && !!find(x, /Тиск/), 'marked pills disappear', texts(x));
+  // відкладено: «до …» на віджеті
+  await ev(wset(-1)); await ev('openSlot(key(new Date()),"m");document.querySelector("#snzB button").click()'); await wait(1500); x = await home(); log(!!find(x, /^Відкладено до \d+:\d\d$/) && !find(x, /Пора прийняти/), 'postponed on the widget', texts(x)); execSync('adb exec-out screencap -p > e2e-widget7.png');
   // час настає без застосунку на екрані: «Далі» → «Пора»
   log(true, 'widget slot 2', await ev(wset(2))); await ev('NATIVE.plugin.stopAlert()'); await wait(1500); x = ui(); log(!find(x, /Пора прийняти/), 'not due yet', texts(x)); let due = false; for (let i = 0; i < 40 && !due; i++) { await wait(4000); if (new RegExp(PK).test(top())) { await ev('hush()').catch(() => {}); await home() } due = !!find(ui(), /Пора прийняти/) } log(due, 'becomes due by itself');
   // немає відмітки — просить подивитися в таблетницю; сьогодні, якщо за північ не перейшли

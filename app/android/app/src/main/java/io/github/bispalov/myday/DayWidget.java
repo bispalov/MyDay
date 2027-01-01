@@ -45,7 +45,7 @@ public class DayWidget extends AppWidgetProvider {
             if (ids.length == 0) { am.cancel(pi); return; }
             long now = System.currentTimeMillis();
             JSONObject plan = Reminders.plan(c);
-            WidgetState v = WidgetState.of(plan, new JSONArray(Reminders.prefs(c).getString("done", "[]")), now);
+            WidgetState v = WidgetState.of(plan, new JSONArray(Reminders.prefs(c).getString("done", "[]")), new JSONObject(Reminders.prefs(c).getString("snooze", "{}")), now);
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int id : ids) m.updateAppWidget(id, view(c, plan.optJSONObject("w"), v, now, m.getAppWidgetOptions(id)));
             if (v.change == Long.MAX_VALUE) { am.cancel(pi); return; }

@@ -43,7 +43,7 @@ final class Plan {
         Hit best = null;
         Set<String> marked = new HashSet<>();
         for (int i = 0; i < done.length(); i++) marked.add(done.optString(i));
-        int rep = Math.max(1, plan.optInt("rep", 3)), gap = Math.max(1, plan.optInt("gap", 10)), ask = plan.optInt("ask", 30);
+        int rep = Math.max(1, plan.optInt("rep", 3)), gap = Math.max(1, plan.optInt("gap", 10));
         JSONArray slots = plan.optJSONArray("slots");
         JSONObject fill = plan.optJSONObject("fill");
         for (int d = -1; d <= 8; d++) {
@@ -63,12 +63,12 @@ final class Plan {
                 if (t < s.optLong("since", 0)) continue;
                 String title = s.optString("t"), text = body == null ? "" : body.optString(dow);
                 long z = snooze.optLong(k, 0);
-                if (z > after) best = min(best, hit(z, "slot", date, id, title, text));
-                for (int r = 0; r < rep; r++) {
-                    long at = t + r * gap * MIN + (r > 0 ? (i + 1) * 3000L : 0);   // зсув: сигнали різних прийомів не збігаються й не губляться
-                    if (at > after && at >= z) { best = min(best, hit(at, "slot", date, id, title, text)); break; }
+                // відкладено: свої сигнали в новий час — z і ще один через gap; звичайних повторів уже немає
+                for (int r = 0; r < (z > 0 ? Math.min(rep, 2) : rep); r++) {
+                    long at = (z > 0 ? z : t) + r * gap * MIN + (r > 0 ? (i + 1) * 3000L : 0);   // зсув: сигнали різних прийомів не збігаються й не губляться
+                    if (at > after) { best = min(best, hit(at, "slot", date, id, title, text)); break; }
                 }
-                long a = Math.max(t + ask * MIN, z > 0 ? z + gap * MIN : 0) + 30000L + i * 3000L;
+                long a = end(plan, t, z) + 30000L + i * 3000L;
                 if (a > after) best = min(best, hit(a, "ask", date, id, s.optString("at"), s.optString("ab")));
             }
             JSONArray evs = plan.optJSONArray("evs");
@@ -92,8 +92,14 @@ final class Plan {
         return best;
     }
 
-    /** Чи триває зараз час невідміченого прийому: тоді сигнал справи не має перекривати нагадування про таблетки. */
-    static boolean pillDue(JSONObject plan, JSONArray done, long now) {
+    /** До якої миті ще «пора», а не «немає відмітки»: як dueEnd() в index.html. z — до якого часу відкладено (0 — ні). */
+    static long end(JSONObject plan, long t, long z) {
+        int rep = Math.max(1, plan.optInt("rep", 3)), gap = Math.max(1, plan.optInt("gap", 10));
+        return Math.max(t + plan.optInt("ask", 30) * MIN, z > 0 ? z + Math.min(rep, 2) * gap * MIN : 0);
+    }
+
+    /** Відкладений прийом до свого нового часу іншим сигналам не заважає. Чи триває зараз час невідміченого прийому: тоді сигнал справи не має перекривати нагадування про таблетки. */
+    static boolean pillDue(JSONObject plan, JSONArray done, JSONObject snooze, long now) {
         Set<String> marked = new HashSet<>();
         for (int i = 0; i < done.length(); i++) marked.add(done.optString(i));
         JSONArray slots = plan.optJSONArray("slots");
@@ -107,7 +113,8 @@ final class Plan {
                 JSONArray days = s == null ? null : s.optJSONArray("days");
                 if (days == null || days.optInt(day.get(Calendar.DAY_OF_WEEK) - 1) == 0 || marked.contains(key(day) + "|" + s.optString("id"))) continue;
                 long t = time(day, s.optString("tm", "08:00")).getTimeInMillis();
-                if (t >= s.optLong("since", 0) && now >= t && now < t + (plan.optInt("ask", 30) + 1) * MIN) return true;
+                long z = snooze.optLong(key(day) + "|" + s.optString("id"), 0);
+                if (t >= s.optLong("since", 0) && now >= t && now >= z && now < end(plan, t, z) + MIN) return true;
             }
         }
         return false;
