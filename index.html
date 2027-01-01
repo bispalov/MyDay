@@ -13,7 +13,7 @@
 /* «Мой день». Цвета, размеры и шапка — по DESIGN.md (единый стиль приложений). */
 :root{--ink:#EEF2F5;--bg:#12181F;--card:#1E293B;--card2:#16202C;--navy:#1E3A8A;--acc:#3B82F6;--line:#334155;--hi:#F2B705;--hit:#FFE27A;--ok:#9BE7BC;--okl:#4E8F6B;--no:#FFB4AB;--mute:#A8B3BF}
 [data-theme=dark]{color-scheme:dark}
-[data-theme=light]{color-scheme:light;--ink:#14202B;--bg:#EEF2F5;--card:#FFFFFF;--card2:#F6F8FA;--navy:#16384F;--acc:#2563EB;--line:#CBD5E1;--hi:#B07A00;--hit:#7A5200;--ok:#0E6B3A;--okl:#0E6B3A;--no:#9B1C13;--mute:#4B5866}
+[data-theme=light]{color-scheme:light;--ink:#1A1F24;--bg:#DDD8CC;--card:#EEEAE0;--card2:#E5E0D5;--navy:#16384F;--acc:#2563EB;--line:#857E6E;--hi:#8F6000;--hit:#5E3F00;--ok:#0A5029;--okl:#0A5029;--no:#861409;--mute:#434A50}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:600 calc(20px*var(--ts,1))/1.3 system-ui,Roboto,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -128,8 +128,8 @@ a{color:var(--hit)}
 .num{align-self:center;min-width:150px;min-height:64px;text-align:center;font-size:46px;line-height:60px;font-weight:800;border-bottom:4px solid var(--hi);white-space:pre}.big2{font-size:min(calc(46px*var(--ts,1)),14vw)}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:420px;align-self:center}.keys button{min-height:62px;font-size:30px;border-width:3px;padding:0}
 .avg{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px*var(--ts,1)),1fr))}.avg .card{padding:10px 6px;gap:2px}
-.wpw{padding:16px;border-radius:14px;background:linear-gradient(100deg,#F4F1E8 0 33%,#26384A 33%)}.wpv{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:rgb(18 24 31/var(--a));color:#EEF2F5}.wpv .y{color:#FFE27A}.wpv.lt{background:rgb(255 255 255/var(--a));color:#14202B}.wpv.lt .y{color:#5A3C00}.wpv.sh{text-shadow:0 1px 4px #000,0 0 2px #000}
-.chart{--ca:#3987e5;--cb:#d95926;padding:10px}[data-theme=light] .chart{--ca:#2a78d6;--cb:#eb6834}.chart svg{width:100%;display:block}.chart text{font-size:12px;font-weight:500;fill:var(--mute)}.chart .gr{stroke:var(--line)}.chart .lm{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}.chart polyline{fill:none;stroke-width:2;stroke-linejoin:round}.chart .la{stroke:var(--ca)}.chart .lb{stroke:var(--cb)}.chart .da{fill:var(--ca)}.chart .db{fill:var(--cb)}
+.wpw{padding:16px;border-radius:14px;background:linear-gradient(100deg,#F4F1E8 0 33%,#26384A 33%)}.wpv{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:rgb(18 24 31/var(--a));color:#EEF2F5}.wpv .y{color:#FFE27A}.wpv.lt{background:rgb(238 234 224/var(--a));color:#1A1F24}.wpv.lt .y{color:#553800}.wpv.sh{text-shadow:0 1px 4px #000,0 0 2px #000}
+.chart{--ca:#3987e5;--cb:#d95926;padding:10px}[data-theme=light] .chart{--ca:#1F66BE;--cb:#B8430F}[data-theme=light] .chart .gr{stroke-opacity:.45}.chart svg{width:100%;display:block}.chart text{font-size:12px;font-weight:500;fill:var(--mute)}.chart .gr{stroke:var(--line)}.chart .lm{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4}.chart polyline{fill:none;stroke-width:2;stroke-linejoin:round}.chart .la{stroke:var(--ca)}.chart .lb{stroke:var(--cb)}.chart .da{fill:var(--ca)}.chart .db{fill:var(--cb)}
 .lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:calc(16px*var(--ts,1))}.lg i{width:14px;height:14px;flex:none}.lg .ka{background:var(--ca);border-radius:50%}.lg .kb{background:var(--cb)}.lg .kl{height:0;width:22px;border-top:2px dashed var(--mute)}.lg span{margin-right:8px}
 .msDt{margin-top:10px}#print{display:none}
 @media print{html,body{height:auto;overflow:visible;background:#fff;color:#000;font-size:12pt}body{display:block;padding:0}body>*{display:none!important}body>#print{display:block!important}#print h1{font-size:16pt;margin-bottom:8pt}#print p{margin:4pt 0}#print table{border-collapse:collapse;width:100%;margin:10pt 0}#print th,#print td{border:1px solid #888;padding:3pt 6pt;text-align:center;font-size:11pt}#print tr{break-inside:avoid}#print .chart{--ca:#2a78d6;--cb:#eb6834;--mute:#333;--line:#ccc;background:#fff;border:0;max-width:150mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -149,7 +149,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=15,GH='bispalov/MyDay';
+const APP_VERSION=16,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
