@@ -109,12 +109,17 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // прозоре тло: без нього й напівпрозоре
   sh('wm density reset'); await wait(4000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   for (const g of ['100', '30']) { await ev(`set.wbg='${g}';save()`); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget transparency ' + g, texts(x)); execSync('adb exec-out screencap -p > e2e-widget' + (g === '100' ? 4 : 5) + '.png') }
-  // «Велика година»: більша за бічну, рядок таблеток лишається; віджет розтягують — рядків більше
-  const clk = x => { const q = find(x, /^\d+:\d\d$/); return q ? q.b[3] - q.b[1] : 0 }, h1 = clk(x); const shot = n => execSync('adb exec-out screencap -p > e2e-widget' + n + '.png');
-  await ev('set.wbg="0";set.wv="big";save()'); await wait(1500); x = await home(); log(!!find(x, /^\d+:\d\d Таблетки$/) && clk(x) > 0, 'large time style', [h1, clk(x), texts(x)]); shot(8);
-  const row0 = find(x, /^\d+:\d\d Таблетки$/); if (row0) { sh(`input swipe ${Math.round(row0.x)} ${Math.round(row0.y)} ${Math.round(row0.x)} ${Math.round(row0.y)} 1500`); await wait(1500); shot(9);
-    sh(`input swipe ${W[0] >> 1} ${Math.round(row0.b[3] + (+process.env.EDGE || 30))} ${W[0] >> 1} ${Math.round(Math.min(W[1] * .8, row0.b[3] + W[1] * .3))} 1200`); await wait(2000); shot(10); x = await home(); console.log('NOTE resized', clk(x), texts(x)); shot(11); await ev('set.wv="side";save()'); await wait(1500); x = await home(); console.log('NOTE side resized', clk(x), texts(x)); shot(12) }
-  log(!!find(x, /^\d+:\d\d Таблетки$/), 'widget alive after styles'); await ev('set.wv="side";save()');
+  // екран як у звичайного телефона (360×800 dp): «Велика година» більша за бічну, рядок таблеток лишається; розтягнутий віджет — більше рядків
+  const W0 = W.slice(), phone = async v => { await ev(`set.wbg="0";set.wv="${v}";save()`); await wait(1500); return home() }, shot = n => execSync('adb exec-out screencap -p > e2e-wv' + n + '.png');
+  const box = (x, id) => { const m = x.match(new RegExp('resource-id="[^"]*:id/' + id + '"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"')); return m && m.slice(1).map(Number) }, rows = x => texts(x).filter(t => /^\d+:\d\d \D/.test(t)).length, hgt = b => b ? b[3] - b[1] : 0;
+  ws.close(); sh('wm size 720x1600'); sh('wm density 320'); W[0] = 720; W[1] = 1600; await wait(6000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
+  x = await phone('side'); shot(1); const s1 = box(x, 'w_time'), r1 = box(x, 'w_root'); x = await phone('big'); shot(2); const b1 = box(x, 'b_time');
+  log(hgt(b1) > hgt(s1) && !!find(x, /^\d+:\d\d Таблетки$/), 'large time is larger, pills stay', [s1, b1, r1, texts(x)]);
+  const pull = async (x0, y0, x1, y1) => { const r = box(ui(), 'w_root'); sh(`input swipe ${r[0] + 60} ${r[1] + 30} ${r[0] + 60} ${r[1] + 30} 1500`); await wait(1500); sh(`input swipe ${x0(r)} ${y0(r)} ${x1(r)} ${y1(r)} 1500`); await wait(2000); return home() };
+  const mid = r => (r[0] + r[2]) >> 1, low = r => (r[1] + r[3]) >> 1;
+  x = await pull(mid, r => r[3] + 8, mid, r => r[3] + 420); shot(3); const r2 = box(x, 'w_root'); log(hgt(r2) <= hgt(r1) || rows(x) >= 2, 'taller: more lines', [r1, r2, box(x, 'b_time'), texts(x)]);
+  x = await pull(r => r[2] + 8, low, r => r[2] - 170, low); shot(4); const r3 = box(x, 'w_root'), b3 = box(x, 'b_time'); log(r3[2] - r3[0] >= r2[2] - r2[0] || hgt(b3) < hgt(box(x, 'w_root')) && b3[2] - b3[0] < b1[2] - b1[0] + 200, 'narrower: still fits', [r3, b3, texts(x)]);
+  sh('wm size reset'); sh('wm density reset'); W[0] = W0[0]; W[1] = W0[1]; await wait(5000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect(); await ev('set.wv="side";save()');
   // найдовша назва дня поруч із великою годиною
   await ev('L().wd=Array(7).fill("Понедельник");set.wbg="0";save()'); await wait(1500); x = await home(); const dy = find(x, /^ПОНЕДЕЛЬНИК$/i), tm = find(x, /^\d+:\d\d$/); log(!!dy && !!tm && dy.b[2] <= tm.b[0], 'long weekday next to the time', [dy && dy.b, tm && tm.b]); execSync('adb exec-out screencap -p > e2e-widget6.png');
   ws.close();

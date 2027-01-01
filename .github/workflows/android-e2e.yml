@@ -54,5 +54,5 @@ jobs:
           # маленькі знімки прямо в анотаціях (base64): видно вигляд без завантаження файлів
           # усі знімки — одна картинка (верх екрана), бо анотацій на крок не більше десяти
           sudo apt-get install -y -q webp imagemagick > /dev/null 2>&1 || true
-          montage $(ls e2e-widget.png e2e-widget4.png e2e-widget6.png e2e-widget8.png e2e-widget9.png e2e-widget1[0-2].png 2>/dev/null) -crop '100%x60%+0+0' +repage -tile 4x -resize 420x -geometry +4+4 all.png && cwebp -quiet -q 40 all.png -o all.webp && base64 -w0 all.webp > all.b64 || exit 0
+          montage $(ls e2e-wv*.png | sort) -crop '100%x62%+0+0' +repage -resize 340x -tile 4x -geometry +4+4 all.png && cwebp -quiet -q 30 all.png -o all.webp && base64 -w0 all.webp > all.b64 || exit 0
           split -C 3500 -d all.b64 p_; n=0; for x in p_*; do n=$((n+1)); echo "::notice title=e2e-widget $n::$(cat $x)"; done
