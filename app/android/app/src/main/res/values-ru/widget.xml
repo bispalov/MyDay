@@ -2,7 +2,7 @@
 <resources>
     <string name="w_desc">День, дата, неотмеченные таблетки и измерения</string>
     <string name="w_open">Откройте приложение «Мой день»</string>
-    <string name="w_ex1">8:00 Таблетки, Утро</string>
+    <string name="w_ex1">8:00 Таблетки</string>
     <string name="w_ex2">Пора принять</string>
-    <string name="w_ex3">Дальше: 20:00 Таблетки, Вечер</string>
+    <string name="w_ex3">Дальше: 20:00 Таблетки</string>
 </resources>

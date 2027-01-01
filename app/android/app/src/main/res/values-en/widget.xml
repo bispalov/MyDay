@@ -2,7 +2,7 @@
 <resources>
     <string name="w_desc">Day, date, unmarked pills and measurements</string>
     <string name="w_open">Open the “My Day” app</string>
-    <string name="w_ex1">8:00 Pills, Morning</string>
+    <string name="w_ex1">8:00 Pills</string>
     <string name="w_ex2">Time to take them</string>
-    <string name="w_ex3">Next: 20:00 Pills, Evening</string>
+    <string name="w_ex3">Next: 20:00 Pills</string>
 </resources>

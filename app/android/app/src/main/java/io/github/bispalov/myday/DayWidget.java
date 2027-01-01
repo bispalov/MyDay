@@ -10,11 +10,14 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -44,7 +47,7 @@ public class DayWidget extends AppWidgetProvider {
             JSONObject plan = Reminders.plan(c);
             WidgetState v = WidgetState.of(plan, new JSONArray(Reminders.prefs(c).getString("done", "[]")), now);
             AppWidgetManager m = AppWidgetManager.getInstance(c);
-            for (int id : ids) m.updateAppWidget(id, draw(c, plan.optJSONObject("w"), v, now, m.getAppWidgetOptions(id)));
+            for (int id : ids) m.updateAppWidget(id, view(c, plan.optJSONObject("w"), v, now, m.getAppWidgetOptions(id)));
             if (v.change == Long.MAX_VALUE) { am.cancel(pi); return; }
             // без пробудження телефона: на погаслому екрані віджета не видно
             try { if (Reminders.exact(c)) { am.setExact(AlarmManager.RTC, v.change + 500, pi); return; } } catch (SecurityException ignored) { }
@@ -60,6 +63,12 @@ public class DayWidget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static float rows(WidgetState st, int n, float z) {
+        float s = 0;
+        for (int i = 0; i < n; i++) s += (st.rows.get(i).ask ? 64 : 45) * z;
+        return s;
+    }
+
     private static void text(RemoteViews v, int id, CharSequence s, float dp, int color) {
         v.setTextViewText(id, s);
         look(v, id, dp, color);
@@ -71,7 +80,20 @@ public class DayWidget extends AppWidgetProvider {
         v.setViewVisibility(id, View.VISIBLE);
     }
 
-    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
+    private static final int[] HEIGHTS = { 60, 90, 110, 125, 150, 175, 200, 230, 260, 300, 350 };
+
+    private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
+        if (Build.VERSION.SDK_INT >= 31) {   // готуємо вигляд для різних висот, головний екран сам бере той, що вміщується
+            Map<SizeF, RemoteViews> all = new HashMap<>();
+            for (int x : HEIGHTS) all.put(new SizeF(100, x), draw(c, w, st, now, x));
+            return new RemoteViews(all);
+        }
+        String land = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
+        int hgt = o == null ? 0 : o.getInt(land, 0);
+        return draw(c, w, st, now, hgt > 0 ? hgt : 130);
+    }
+
+    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, int hgt) {
         Configuration cf = c.getResources().getConfiguration();
         String th = w == null ? "dark" : w.optString("th", "dark");
         boolean light = "light".equals(th) || "auto".equals(th) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
@@ -82,9 +104,6 @@ public class DayWidget extends AppWidgetProvider {
         v.removeAllViews(R.id.w_list);
         // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
         float z = Math.max(1f, Math.min(1.3f, cf.fontScale));
-        String land = cf.orientation == Configuration.ORIENTATION_LANDSCAPE ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
-        int hgt = o == null ? 0 : o.getInt(land, 0);
-        if (hgt <= 0) hgt = 130;
         boolean tall = hgt >= 124 * z;
         float left = hgt - 22 - (tall ? 48 : 29) * z;
 
@@ -108,18 +127,20 @@ public class DayWidget extends AppWidgetProvider {
         look(v, R.id.w_time, 26 * z, ink);
 
         int all1 = st.rows.size(), n = Math.min(all1, 6);
-        float row = 45 * z, foot = 22 * z;
-        while (n > 1 && n * row + (n < all1 ? foot : 0) > left) n--;
+        float foot = 22 * z;
+        while (n > 1 && rows(st, n, z) + (n < all1 ? foot : 0) > left) n--;
+        // «Немає відмітки. Подивіться в таблетницю» — два рядки; зовсім немає місця — лише друге, важливіше речення
+        boolean full = rows(st, n, z) <= left;
         for (int i = 0; i < n; i++) {
             WidgetState.Row r = st.rows.get(i);
             RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
             text(x, R.id.w_icon, Build.VERSION.SDK_INT < 29 && "🩸".equals(r.icon) ? "💧" : r.icon, 20 * z, ink);
             text(x, R.id.w_title, r.title, 17 * z, ink);
-            text(x, R.id.w_sub, r.sub, 15 * z, hi);
+            text(x, R.id.w_sub, full || !r.ask ? r.sub : r.sub.substring(r.sub.indexOf(". ") < 0 ? 0 : r.sub.indexOf(". ") + 2), 15 * z, hi);
             x.setOnClickPendingIntent(R.id.w_row, open(c, 32 + i, r));
             v.addView(R.id.w_list, x);
         }
-        if (n > 0) left -= n * row;
+        if (n > 0) left -= rows(st, n, z);
         else {
             RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.widget_row);
             x.setViewVisibility(R.id.w_icon, View.GONE);

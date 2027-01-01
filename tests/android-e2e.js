@@ -79,11 +79,14 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   log(true, 'widget slot', await ev(wset(-3))); await ev('go("s_w")'); await wait(1000); log((await ev('NATIVE.plugin.widget({add:false})')).can, 'launcher can pin'); await ev('document.querySelector("#wAdd").click()'); await wait(3000);
   let x = ui(), ad = find(x, /^add to home|^add$|додати на/i); log(!!ad, 'pin dialog', texts(x)); execSync('adb exec-out screencap -p > e2e-pin.png'); tap(ad); await wait(3000);
   log((await ev('NATIVE.plugin.widget({add:false})')).n === 1, 'widget added'); sh('input keyevent 3'); await wait(3000); x = ui(); for (let i = 0; i < 3 && !find(x, /Таблетки/); i++) { sh('input swipe 900 900 100 900 200'); await wait(1500); x = ui() }
-  log(!!find(x, /Таблетки, /) && !!find(x, /Пора прийняти/) && !!find(x, /Тиск|Ще: 1/), 'widget shows pills and pressure', texts(x)); const wb = find(x, /Таблетки, /); execSync('adb exec-out screencap -p > e2e-widget.png');
+  log(!!find(x, /^\d+:\d\d Таблетки$/) && !!find(x, /Пора прийняти/) && !!find(x, /Тиск/), 'widget shows pills and pressure', texts(x)); const wb = find(x, /^\d+:\d\d Таблетки$/); execSync('adb exec-out screencap -p > e2e-widget.png');
   tap(wb); await wait(4000); log(new RegExp(PK).test(top()) && await ev('scr') === 'rem', 'tap opens the reminder', await ev('scr')); await ev('document.querySelector("#taken").click()'); await wait(1000);
-  sh('input keyevent 3'); await wait(2500); x = ui(); log(!find(x, /Пора прийняти/) && !!find(x, /Тиск/), 'marked pills disappear', texts(x)); execSync('adb exec-out screencap -p > e2e-widget2.png');
+  sh('input keyevent 3'); await wait(2500); x = ui(); log(!find(x, /Пора прийняти/) && !!find(x, /Тиск/), 'marked pills disappear', texts(x));
   // час настає без застосунку на екрані: «Далі» → «Пора»
   log(true, 'widget slot 2', await ev(wset(2))); await ev('NATIVE.plugin.stopAlert()'); await wait(1500); x = ui(); log(!find(x, /Пора прийняти/), 'not due yet', texts(x)); let due = false; for (let i = 0; i < 40 && !due; i++) { await wait(4000); if (new RegExp(PK).test(top())) { await ev('hush()').catch(() => {}); sh('input keyevent 3'); await wait(1500) } due = !!find(ui(), /Пора прийняти/) } log(due, 'becomes due by itself');
+  // немає відмітки — просить подивитися в таблетницю; сьогодні, якщо за північ не перейшли
+  await ev('hush();log={};set.ms.forEach(q=>q.on=0);set.slots=[{id:"m",tm:"00:00",days:[1,1,1,1,1,1,1],since:0},{id:"e",tm:"23:59",days:[1,1,1,1,1,1,1],since:0}];save()'); await wait(1500); sh('input keyevent 3'); await wait(1500);
+  if (await ev('new Date().getHours()*60+new Date().getMinutes()>32&&new Date().getHours()<23')) { x = ui(); log(!!find(x, /Подивіться в таблетницю/) && !find(x, /Пора прийняти/) && !!find(x, /^Далі: 23:59 Таблетки$/), 'no mark asks to look', texts(x)) } execSync('adb exec-out screencap -p > e2e-widget2.png');
   await ev('set.pillsOn=true;log={};set.slots[0].tm="03:00";set.ms.forEach(q=>q.on=0);save();hush()'); sh('am start -n ' + PK + '/.MainActivity'); await wait(3000);
   // 6) великий системний шрифт: слова не рвуться по літерах, кнопки не роздуваються
   for (const z of ['1.3', '2.0']) { ws.close(); sh('settings put system font_scale ' + z); sh('am force-stop ' + PK); await wait(1000); sh('am start -n ' + PK + '/.MainActivity'); await wait(8000); await connect();

@@ -68,7 +68,7 @@ final class WidgetState {
             for (int i = 0; slots != null && i < slots.length(); i++) {
                 JSONObject s = slots.optJSONObject(i);
                 if (s == null || !on(s, day)) continue;
-                String id = s.optString("id"), k = date + "|" + id, tm = s.optString("tm", "08:00"), t = hm(tm) + " " + w.optString("pill") + ", " + s.optString("n");
+                String id = s.optString("id"), k = date + "|" + id, tm = s.optString("tm", "08:00"), t = hm(tm) + " " + w.optString("pill");
                 long a = Plan.time(day, tm).getTimeInMillis();
                 if (a < s.optLong("s0", 0)) continue;
                 v.at(a, now); v.at(a + ask, now);

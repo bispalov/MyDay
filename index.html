@@ -213,10 +213,10 @@ const fillDue=()=>{const t=new Date(),k=key(t);return set.pillsOn&&set.fill.on&&
 
 /* ======================= Android: план напоминаний ======================= */
 // Расписание хранит и считает сам модуль Android: напоминания приходят, даже если приложение неделями не открывали
-// w, n, ic, s0, left — для віджета (WidgetState.java): тексти, назви, з якого часу діє розклад, відмітки «ще лежать»
+// Назв прийомів віджету не даємо: у них може бути назва ліків. w, n, ic, s0, left — для віджета (WidgetState.java): тексти, назви, з якого часу діє розклад, відмітки «ще лежать»
 const wLeft=()=>{const k=key(new Date()),o=log[k]||{};return Object.keys(o).filter(id=>id!=='_p'&&['left','late'].includes(o[id].s)).map(id=>k+'|'+id)};
 function nativePlan(){const t=L();return{w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
-  slots:!set.pillsOn?[]:set.slots.map(s=>({n:sName(s),s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
+  slots:!set.pillsOn?[]:set.slots.map(s=>({s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
     b:t.wd.map((w,i)=>set.src==='box'?t.open+' '+cap(w)+', '+sName(s):(s.note||t.first)),at:f(t.askT,{p:sPills(s)}),ab:set.src==='box'?t.askBox.replace(/:$/,''):t.askQ})),
   evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({n:msN(x.id),ic:t.wg.ic[x.id],s0:x.since||0,id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]})))),
   fill:set.pillsOn&&set.fill.on?{day:set.fill.day,tm:set.fill.tm,t:t.fill,b:t.fillT}:null,test:{t:t.testT,b:t.testB}}}
