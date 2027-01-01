@@ -2,7 +2,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'www');
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT);
-for (const f of ['index.html', 'texts.js', 'help.js', 'chime.mp3', 'manifest.json', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
+for (const f of ['index.html', 'texts.js', 'words.js', 'help.js', 'chime.mp3', 'manifest.json', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
+fs.cpSync(path.join(ROOT, 'lex'), path.join(OUT, 'lex'), { recursive: true });
 fs.copyFileSync(path.join(__dirname, 'node_modules/@capacitor/core/dist/capacitor.js'), path.join(OUT, 'capacitor.js'));
 fs.copyFileSync(path.join(__dirname, 'native.js'), path.join(OUT, 'native.js'));
 const p = path.join(OUT, 'index.html'); let s = fs.readFileSync(p, 'utf8');

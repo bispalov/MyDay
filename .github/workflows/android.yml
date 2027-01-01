@@ -9,7 +9,7 @@ name: Android APK
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'texts.js', 'help.js', 'chime.mp3', 'app/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'texts.js', 'words.js', 'lex/**', 'help.js', 'chime.mp3', 'app/**', '.github/workflows/android.yml']
   release:
     types: [published]
   workflow_dispatch:

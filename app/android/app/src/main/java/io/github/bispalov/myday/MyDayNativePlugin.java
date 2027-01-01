@@ -18,6 +18,7 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.speech.SpeechRecognizer;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -46,6 +47,7 @@ import java.net.URL;
  *  checks / fix {what} — дозволи, від яких залежать нагадування, і системні вікна, де їх вмикають;
  *  widget {add} — чи є віджет на екрані {n} і чи вміє телефон додати його кнопкою {can}; add — попросити додати;
  *  saveVoice {data} — запис голосу близького; dial {phone}; share {text, data, mime, name}; saveFile {name, data, mime} — у «Завантаження»;
+ *  stt {pcm, lang} — слова з готового запису (16 кГц, 16 біт, моно, base64) → {text}; лише Android 13+;
  *  print {name} — друк сторінки або PDF; getInfo, downloadApk, canInstall, openInstallSettings, install — оновлення.
  */
 @CapacitorPlugin(name = "MyDayNative", permissions = { @Permission(alias = "notif", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
@@ -78,7 +80,23 @@ public class MyDayNativePlugin extends Plugin {
     // load() викликається до завантаження сторінки, тож MyDaySys доступний їй одразу
     @Override public void load() { live = this; font(); AlertService.channels(getContext()); Reminders.schedule(getContext()); }
 
-    @Override protected void handleOnDestroy() { if (live == this) live = null; }
+    @Override protected void handleOnDestroy() { if (live == this) live = null; if (words != null) words.stop(); }
+
+    private Words words;
+
+    @PluginMethod
+    public void stt(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33) { call.reject("android 13 needed"); return; }
+        final byte[] pcm;
+        try { pcm = Base64.decode(call.getString("pcm", ""), Base64.DEFAULT); } catch (Exception e) { call.reject("bad sound"); return; }
+        getActivity().runOnUiThread(() -> {
+            if (words != null) words.stop();
+            words = new Words(getContext(), pcm, call.getString("lang", "uk-UA"), text -> {
+                if (text.isEmpty()) { call.reject("no words"); return; }
+                JSObject r = new JSObject(); r.put("text", text); call.resolve(r);
+            });
+        });
+    }
 
     @PluginMethod
     public void pending(PluginCall call) {
@@ -117,6 +135,7 @@ public class MyDayNativePlugin extends Plugin {
         r.put("fsi", Build.VERSION.SDK_INT < 34 || ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent());
         r.put("bat", ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()));
         r.put("vol", (double) am.getStreamVolume(AudioManager.STREAM_ALARM) / Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_ALARM)));
+        r.put("stt", Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isRecognitionAvailable(c));
         call.resolve(r);
     }
 

@@ -12,7 +12,7 @@ async function connect() {
     ws.onmessage = m => { const j = JSON.parse(m.data); if (wq.has(j.id)) { wq.get(j.id)(j.result); wq.delete(j.id) } }; return } catch (_) { await wait(2000) } }
   throw new Error('WebView недоступний');
 }
-const ev = (s, g) => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 20000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true, userGesture: !!g } })) });
+const ev = (s, g) => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => no(new Error('timeout ' + s.slice(0, 40))), 40000); wq.set(i, r => { clearTimeout(t); r.exceptionDetails ? no(new Error(JSON.stringify(r.exceptionDetails).slice(0, 300))) : ok(r.result.value) }); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: s, awaitPromise: true, returnByValue: true, userGesture: !!g } })) });
 const top = () => sh('dumpsys activity activities | grep -i topResumedActivity'), locked = () => /mKeyguardShowing=true|isStatusBarKeyguard=true|KeyguardShowing=true/i.test(sh('dumpsys window | grep -i keyguard')), awake = () => /mWakefulness=Awake/.test(sh('dumpsys power | grep mWakefulness'));
 // Прийом через stepMin хвилин від «зараз» за годинником емулятора
 const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};Object.assign(set,{lang:'uk',ready:true,tour:false,pillsOn:true,rep:3,al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},slots:[{id:'m',tm:pad(n.getHours())+':'+pad(n.getMinutes()),days:[1,1,1,1,1,1,1],since:0}]});save();saveLog();go('main');return set.slots[0].tm+' '+new Date()})()`;
@@ -65,6 +65,11 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // 5) копія даних: файл у «Завантаженнях» і відновлення з нього
   await ev('go("s_d");backupSave(false)'); await wait(1500); const bk = sh('cat /sdcard/Download/myday-backup-*.json'); let okB = false; try { okB = JSON.parse(bk).app === 'myday' } catch (_) { }
   log(okB, 'backup in Downloads', bk.slice(0, 60)); if (okB) { await ev('backupApply(backupParse(' + JSON.stringify(bk) + '))'); await wait(1000); log(await ev('scr==="s_c"&&set.askTo>0'), 'restored') }
+  // 5а) «Слова із запису»: служба розпізнавання отримує готовий звук; тиша → відповідь «немає слів», застосунок працює далі. Клавіатура й словники — з APK
+  const st = await ev('(async()=>{const c=await NATIVE.plugin.checks();const t=Date.now();let r;try{r="text:"+(await NATIVE.plugin.stt({pcm:btoa("\\0".repeat(64000)),lang:"en-US"})).text}catch(e){r="no:"+(e&&e.message)}return JSON.stringify([c.stt,r,Date.now()-t])})()');
+  log(/"(no|text):/.test(String(st)) && await ev('1+1') === 2, 'words from a recording answer', st);
+  const lx = await ev('(async()=>{go("main");ntKb();for(let i=0;i<40&&!(LEX[set.lang]||[]).length;i++)await new Promise(r=>setTimeout(r,250));const n=(LEX[set.lang]||[]).length,a=kbSug("мол","nt");arg.end=1;go("main");return JSON.stringify([n,a])})()');
+  log(JSON.parse(lx)[0] > 1000, 'word hints in the APK', lx);
   // 5б) фото прийому: «Зняти» — камера, «Вибрати» — готові знімки
   ws.close(); sh('svc power stayon true'); sh('input keyevent 224'); await wait(1000); sh('wm dismiss-keyguard'); await wait(1500); sh('am start -n ' + PK + '/.MainActivity'); await wait(4000); await connect(); log(awake() && new RegExp(PK).test(top()), 'unlocked, app on top', [awake(), locked(), top().trim().slice(0, 120)]);
   for (const [n, re] of [[0, /camera/i], [1, /documentsui|photopicker|photos|gallery|media/i]]) {
