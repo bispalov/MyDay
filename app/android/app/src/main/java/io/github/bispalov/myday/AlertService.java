@@ -42,7 +42,7 @@ public class AlertService extends Service {
     private final Handler h = new Handler(Looper.getMainLooper());
     private MediaPlayer mp;
     private TextToSpeech tts;
-    private boolean ttsOk, torch;
+    private boolean ttsOk, torch, pill;
     private String torchId, say = "";
     private JSONObject al = new JSONObject();
     private PowerManager.WakeLock wl;
@@ -130,8 +130,10 @@ public class AlertService extends Service {
         JSONObject plan = Reminders.plan(this), a = plan.optJSONObject("al");
         al = a == null ? new JSONObject() : a;
         say = i.getStringExtra("title") + ". " + i.getStringExtra("body");
+        // голос близького записано про таблетки: для справ, вимірювань і «Не забути» — голос телефона
+        pill = !"ev".equals(i.getStringExtra("kind"));
         final int r = ++run;
-        if (on("voice") && tts == null) {
+        if (spoken() && tts == null) {
             tts = new TextToSpeech(this, s -> {
                 if (s != TextToSpeech.SUCCESS || tts == null) return;
                 tts.setAudioAttributes(ALARM);
@@ -146,6 +148,8 @@ public class AlertService extends Service {
 
     private boolean on(String k) { return al.optInt(k) == 1; }
 
+    private boolean spoken() { return on("voice") || on("own") && !pill; }
+
     private void round(final int r, final int n) {
         if (r != run) return;
         if (n >= ROUNDS) { finish(); return; }
@@ -159,8 +163,8 @@ public class AlertService extends Service {
         final Runnable voice = () -> {
             if (r != run) return;
             File own = new File(getFilesDir(), "voice.webm");
-            if (on("own") && own.exists()) play(r, Uri.fromFile(own), 1f, next);
-            else if (on("voice") && ttsOk) speak(r, next);
+            if (on("own") && pill && own.exists()) play(r, Uri.fromFile(own), 1f, next);
+            else if (spoken() && ttsOk) speak(r, next);
             else next.run();
         };
         if (on("mel")) play(r, chime(this), vol, voice);

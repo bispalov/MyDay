@@ -122,6 +122,13 @@ a{color:var(--hit)}
 #tourBox{position:fixed;z-index:41;left:50%;transform:translateX(-50%);width:min(94vw,520px);max-height:80vh;overflow:auto;background:#151C24;color:#EEF2F5;border:3px solid #F2B705;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 #tourBox .tn{font-size:calc(15px*var(--ts,1));color:#A8B3BF}#tourBox .tq{font-size:calc(clamp(17px,5vw,21px)*var(--ts,1))}
 #tourBox button{color:#EEF2F5;background:#1E293B;border-color:#64748B;min-height:56px;font-size:calc(clamp(15px,4.4vw,19px)*var(--ts,1))}#tourBox .go{color:#9BE7BC;border-color:#9BE7BC}
+/* не забыть, где лежит, мои люди */
+.two{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px*var(--ts,1)),1fr))}.two button{min-height:60px;font-size:calc(19px*var(--ts,1));padding:6px 4px}.two .big{min-height:76px}.acts2 button{font-size:calc(clamp(18px,5.6vw,23px)*var(--ts,1))}
+.mic{align-self:center;width:132px;height:132px;border:6px solid var(--no);border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:62px;line-height:1}
+.wave{height:68px;display:flex;align-items:center;justify-content:center;gap:6px}.wave i{width:8px;border-radius:4px;background:var(--no)}.rect{font-size:calc(clamp(20px,7vw,28px)*var(--ts,1));font-variant-numeric:tabular-nums}
+.nti{font-size:76px;line-height:1.1}.big1{max-height:40vh}.tile.due{border-width:6px;padding:9px}
+.tile .i.th{width:min(88px,26vw);height:72px}.th img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.ppl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-width:3px;border-radius:16px;font-size:calc(clamp(18px,6vw,25px)*var(--ts,1));line-height:1.15}.ppl b{font-weight:600}.ppl .s{color:var(--mute);font-size:calc(18px*var(--ts,1))}.ppf{width:100%;aspect-ratio:1;max-height:200px;background:var(--card2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden}.ppf img{width:100%;height:100%;object-fit:cover}
 /* измерения */
 .msI .ico{width:72px;height:72px;color:var(--hit)}.tile .i svg.ico{width:36px;height:36px}
 .mon{align-self:center;width:min(100%,250px);background:var(--card2);border:3px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:4px}.mon div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:3px solid transparent;border-radius:10px;padding:0 10px;color:var(--mute)}.mon span{font-size:15px}.mon b{font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}.mon .on{border-color:var(--hi);color:var(--hit)}
@@ -149,7 +156,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=17,GH='bispalov/MyDay';
+const APP_VERSION=18,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -161,7 +168,7 @@ const DB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=
 const defLang=(()=>{const l=(navigator.language||'uk').slice(0,2).toLowerCase();return l==='ru'||l==='en'?l:'uk'})();
 const DEF={lang:defLang,theme:'dark',wbg:'0',txt:'m',lock:true,ready:false,pillsOn:false,src:'box',
   slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'d',tm:'14:00',days:[0,0,0,0,0,0,0]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],
-  al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},rep:3,snP:30,snM:60,skp:1,lateOk:0,missNote:'',tour:true,kin:[],evs:[],fill:{on:false,day:0,tm:'18:00',done:''},updAuto:true,
+  al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},rep:3,snP:30,snM:60,skp:1,lateOk:0,missNote:'',tour:true,kin:[],men:[],nt:0,wh:0,pp:0,evs:[],fill:{on:false,day:0,tm:'18:00',done:''},updAuto:true,
   // Дела для «Отметить»: old — через сколько часов проверить ещё раз (0 — не важно), ph — предлагать фото, star — на главном. t — своё название
   acts:[['eat','🍲'],['walk','🚶'],['ex','🗣'],['call','📞'],['guest','👪'],['photo','📷'],['light','💡',3],['iron','iron',3],['stove','🔥',3],['window','🪟',3],['door','🚪',3],['water','🚰',3,0]].map(([id,i,old=0,on=1])=>({id,i,old,on,ph:0,star:0})),
   lists:[{id:'bed',i:'🌙',acts:['stove','iron','window','door','light'],on:1,star:0},{id:'out',i:'🧥',acts:['stove','iron','window','light','door'],on:1,star:0,take:1}],
@@ -176,7 +183,7 @@ set.ms=DEF.ms.map(d=>({...JSON.parse(JSON.stringify(d)),...(set.ms||[]).find(x=>
 const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 set.lists.forEach(l=>{if(l.take==null)l.take=l.id==='out'?1:0});   // до версии 4 поля не было
 if(!set.uid){set.uid=newUid();if(LS.get('set',null))LS.set('set',set)}
-let log=LS.get('log',{}),dlog=LS.get('day',{}),mlog=LS.get('ms',[]),snz=LS.get('snz',{}),evd=LS.get('evd',{});
+let log=LS.get('log',{}),dlog=LS.get('day',{}),mlog=LS.get('ms',[]),snz=LS.get('snz',{}),evd=LS.get('evd',{}),notes=LS.get('nt',[]),where=LS.get('wh',[]);
 const L=()=>T[set.lang],f=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]??''),lc=s=>s.charAt(0).toLowerCase()+s.slice(1),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const save=()=>{LS.set('set',set);sync()},saveLog=()=>{LS.set('log',log);LS.set('snz',snz);sync()};
 let toastT;function toast(s,ms=3000){const e=$('#toast');e.textContent=s;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
@@ -230,7 +237,7 @@ const noTxt=a=>a&&a.sk?L().sk.day:L().hK.no;
 const skipB=(k,s,demo)=>{const t=L(),b=B('quiet','✕ '+t.sk.b,()=>{hush();if(demo){go(isSet(prev)?prev:'main');return}
   modal(h('h2','ttl',f(t.sk.q,{p:sPillsL(s)})),h('p','',t.sk.n),B('',t.sk.yes,()=>{closeModal();setMark(k,s.id,'no',{sk:1});go('done',{k,id:s.id})}),B('quiet',t.cancel,closeModal))});b.id='skipB';return b};
 function setMark(k,id,s,x){const o=log[k]||(log[k]={});if(s)o[id]={s,at:Date.now(),...x};else delete o[id];delete snz[k+'|'+id];saveLog()}
-function prune(){const a=key(day(new Date(),-190)),b=key(day(new Date(),-60));for(const k in log)if(k<a)delete log[k];for(const k in dlog)if(k<b){dlog[k].forEach(e=>e.ph&&DB.del(e.ph));delete dlog[k]}const c=key(day(new Date(),-2));for(const k in snz)if(k<c)delete snz[k];for(const k in evd)if(k<c)delete evd[k];LS.set('evd',evd);const y=+day(new Date(),-400);if(mlog.some(e=>e.at<y)){mlog.forEach(e=>e.at<y&&e.ph&&DB.del(e.ph));mlog=mlog.filter(e=>e.at>=y);LS.set('ms',mlog)}}
+function prune(){const a=key(day(new Date(),-190)),b=key(day(new Date(),-60));for(const k in log)if(k<a)delete log[k];for(const k in dlog)if(k<b){dlog[k].forEach(e=>e.ph&&DB.del(e.ph));delete dlog[k]}const c=key(day(new Date(),-2));for(const k in snz)if(k<c)delete snz[k];for(const k in evd)if(k<c)delete evd[k];LS.set('evd',evd);const y=+day(new Date(),-400);if(mlog.some(e=>e.at<y)){mlog.forEach(e=>e.at<y&&e.ph&&DB.del(e.ph));mlog=mlog.filter(e=>e.at>=y);LS.set('ms',mlog)}ntPrune()}
 const evsOn=k=>set.evs.filter(e=>e.date?e.date===k:e.days[kd(k).getDay()]).sort((a,b)=>a.tm<b.tm?-1:1);
 // Дела с сигналом заранее (al, минут): от сигнала до начала дела, пока не нажали «Понятно». Завтрашние — для дел сразу после полуночи
 function evSoon(){const n=new Date(),R=[];[0,1].forEach(i=>{const k=key(day(n,i));evsOn(k).forEach(e=>{const a=+at(k,e.tm);if(e.al&&!evd[k+'|'+e.id]&&n<a&&n>=a-e.al*MIN)R.push({k,e})})});return R}
@@ -244,11 +251,11 @@ const wLeft=()=>{const k=key(new Date()),o=log[k]||{};return Object.keys(o).filt
 function nativePlan(){const t=L();return{w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,bg:+set.wbg||0,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
   slots:!set.pillsOn?[]:set.slots.map(s=>({s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
     b:t.wd.map((w,i)=>set.src==='box'?t.open+' '+cap(w)+', '+sName(s):(s.note||t.first)),at:f(t.askT,{p:sPills(s)}),ab:set.src==='box'?t.askBox.replace(/:$/,''):t.askQ})),
-  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({n:msN(x.id),ic:t.wg.ic[x.id],s0:x.since||0,id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]})))),
+  evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({n:msN(x.id),ic:t.wg.ic[x.id],s0:x.since||0,id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:t.ms.rest[x.id]}))),ntOpen().filter(n=>n.sig).map(n=>{const d=new Date(n.sig);return{id:n.id,tm:pad(d.getHours())+':'+pad(d.getMinutes()),al:0,date:key(d),days:[0,0,0,0,0,0,0],t:t.nt.t+': '+ntLow(n),b:n.tx?'':t.nt.tap}})),
   fill:set.pillsOn&&set.fill.on?{day:set.fill.day,tm:set.fill.tm,t:t.fill,b:t.fillT}:null,test:{t:t.testT,b:t.testB}}}
 function sync(){if(!window.NATIVE)return;const done=[];for(let i=-2;i<2;i++){const k=key(day(new Date(),i));for(const id in log[k]||{})if(id!=='_p')done.push(k+'|'+id)}done.push(...Object.keys(evd));
   NATIVE.plugin.sync({plan:JSON.stringify(nativePlan()),done:JSON.stringify(done),snooze:JSON.stringify(snz)}).catch(()=>{})}
-function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms[a-z]{2}\d{4}$/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
+function onAlarm(e){if(!e||!e.kind)return;if(e.kind==='test'){go('rem',{demo:1});return}if(e.kind==='ev'&&/^ms[a-z]{2}\d{4}$/.test(e.id)){const d=pillNow();if(d)openSlot(d.k,d.s.id);else go('msr',{k:e.date,id:e.id});return}if(e.kind==='ev'&&/^nt/.test(e.id)){const d=pillNow(),n=ntOf(e.id);if(d)openSlot(d.k,d.s.id);else if(n&&!n.dn&&set.nt)go('note',{id:n.id});else go('main');return}if(e.kind==='ev'){const v=set.evs.find(x=>x.id===e.id);const d=pillNow();if(d)openSlot(d.k,d.s.id);else if(!v||evd[e.date+'|'+e.id])go('main');else go('evr',{k:e.date,id:e.id});return}if(e.kind==='fill'){go('main');fillAsk();return}openSlot(e.date,e.id)}
 const pillNow=()=>items().find(x=>x.st==='due'&&!post(x.k,x.s.id));
 function openSlot(k,id){const s=(plan(k)||[]).find(x=>x.id===id)||slot(id);if(!s){go('main');return}const x=st(k,s);
   if(x==='due'||x==='early'||x==='late')go('rem',{k,id});else if(x==='ask')go('ask',{k,id});else if(x==='left')go('left',{k,id});else if(x==='no')go('done',{k,id});else go('pills')}
@@ -258,28 +265,30 @@ const VOICE={uk:'uk-UA',ru:'ru-RU',en:'en-US'};
 function speak(s){try{const y=speechSynthesis;y.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=VOICE[set.lang];const v=y.getVoices().find(v=>v.lang&&v.lang.slice(0,2).toLowerCase()===set.lang);if(v)u.voice=v;u.rate=.9;y.speak(u)}catch(_){}}
 let snd=null;
 function hush(){try{snd&&snd.pause()}catch(_){}snd=null;if(window.NATIVE)NATIVE.plugin.stopAlert().catch(()=>{})}
-async function webAlert(txt){hush();const play=u=>new Promise(r=>{snd=new Audio(u);snd.onended=snd.onerror=r;snd.play().catch(r)});
+// Голос близкого записан про таблетки («Время принять…»): дела, измерения и «Не забыть» вместо него читает голос телефона
+async function webAlert(txt,pill){hush();const play=u=>new Promise(r=>{snd=new Audio(u);snd.onended=snd.onerror=r;snd.play().catch(r)});
   try{if(set.al.vib&&navigator.vibrate)navigator.vibrate([500,300,500])}catch(_){}
-  if(set.al.mel)await play('chime.mp3');if(set.al.own){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice)speak(txt)}
+  if(set.al.mel)await play('chime.mp3');if(set.al.own&&pill){const v=await DB.get('voice');if(v)await play(v)}else if(set.al.voice||set.al.own)speak(txt)}
 
 /* ======================= Экраны и «Назад» ======================= */
-const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_tk',s_tk:'set',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_w:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e'};
+const PARENT={pills:'main',rem:'main',done:'main',ask:'main',left:'main',day:'main',week:'pills',help:'main',wiz:'main',set:'main',s_d:'set',s_t:'set',mark:'main',evr:'main',thing:'s_tk',s_tk:'set',act:'mark',list:'mark',s_l:'set',acte:'s_l',liste:'s_l',s_p:'set',s_a:'set',s_e:'set',s_k:'set',s_m:'set',s_h:'set',s_v:'set',s_c:'set',s_i:'set',s_w:'set',s_ms:'set',s_mk:'s_ms',msr:'main',msd:'main',ms:'mark',msh:'ms',msi:'ms',slot:'s_p',event:'s_e',nrec:'main',nsave:'main',note:'main',nts:'main',wh:'main',whi:'wh',whe:'wh',pp:'main',ppi:'pp',s_n:'set',s_wh:'set',s_pp:'set',man:'s_pp'};
 let scr='main',arg={},prev='main';
-const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||/^s_/.test(s);
+const isSet=s=>s==='set'||s==='wiz'||s==='slot'||s==='event'||s==='acte'||s==='liste'||s==='thing'||s==='man'||/^s_/.test(s);
 // После отметки «выпито» или записи измерения — на главный экран через 15 секунд; касание, звонок, чтение вслух и погашенный экран продлевают паузу
 const homeOk=()=>scr==='done'||scr==='msd'&&arg.auto;
 let homeT;function homeSoon(){clearTimeout(homeT);if(!homeOk())return;homeT=setTimeout(()=>{if(!homeOk())return;let y=false;try{y=speechSynthesis.speaking}catch(_){}if(y||document.hidden||!$('#modal').hidden)homeSoon();else go('main')},15000)}
 ['pointerdown','keydown','wheel','touchmove'].forEach(e=>document.addEventListener(e,()=>{if(homeOk())homeSoon()},{capture:true,passive:true}));
 let msCur='';   // с каким измерением работали последним: для уроков
-function go(s,a){tourEnd();if(s==='set'&&!isSet(scr))setG='';if(a&&a.id&&Object.hasOwn(MK,a.id))msCur=a.id;if(scr==='msi'&&!arg.demo&&!arg.e&&arg.v&&(s==='rem'||s==='ask'))DRAFT={id:arg.id,v:arg.v,n:arg.n,t:Date.now()};if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;homeSoon();tourSchedule()}
+function go(s,a){tourEnd();if(RC&&RC.note)recOff();if(scr==='whe'&&!arg.ok&&!arg.id&&arg.D&&arg.D.s&&(s==='rem'||s==='ask')){const e=$('#whP');if(e)arg.D.pl=e.value;WDR={D:arg.D,t:Date.now()}}if(s==='set'&&!isSet(scr))setG='';if(a&&a.id&&Object.hasOwn(MK,a.id))msCur=a.id;if(scr==='msi'&&!arg.demo&&!arg.e&&arg.v&&(s==='rem'||s==='ask'))DRAFT={id:arg.id,v:arg.v,n:arg.n,t:Date.now()};if(!['wiz','slot','rem'].includes(s))WZ=null;prev=scr;scr=s;arg=a||{};closeModal();if(s!=='main'&&!(history.state&&history.state.md))try{history.pushState({md:1},'')}catch(_){}render();$('#main').scrollTop=0;homeSoon();tourSchedule()}
 function back(){if(tourEnd())return true;if(!$('#modal').hidden){closeModal();return true}if(scr==='main')return false;hush();if(scr==='wiz'){if(WZ.n>0){WZ.n--;render();$('#main').scrollTop=0}else wizLeave();return true}
   if(scr==='msi'&&arg.n>0){arg.n--;arg.err='';render();return true}
+  if(scr==='whe'&&!arg.id&&arg.D.s){arg.D.s=0;render();return true}
   if(arg.b){go(arg.b,arg.ba);return true}
   go(scr==='slot'&&WZ?'wiz':scr==='rem'&&arg.demo&&isSet(prev)?prev:PARENT[scr]||'main');return true}
 window.appBack=back;
 addEventListener('popstate',()=>{if(back()&&(scr!=='main'))try{history.pushState({md:1},'')}catch(_){}});
 function modal(...k){const m=$('#modal');m.replaceChildren(h('div','',...k));m.hidden=false;fitWords();const b=m.querySelector('button,input');b&&b.focus({preventScroll:true})}
-function closeModal(){$('#modal').hidden=true}
+function closeModal(){if(RC&&RC.box)recOff(1);$('#modal').hidden=true}
 const B=(cls,txt,fn,label)=>{const b=h('button',cls,txt,fn);b.type='button';if(label)b.setAttribute('aria-label',label);return b};
 function head(title,o={}){const H=$('#hdr');H.replaceChildren();
   if(o.logo){const i=h('img','logo');i.src='icon-192.png';i.alt='';H.append(i)}else if(!o.win)H.append(B('','🏠',()=>{hush();go('main')},L().homeS));
@@ -295,7 +304,7 @@ function foot(){const f_=$('#foot'),on=scr==='main';f_.hidden=!on;f_.replaceChil
   const a=B('','',()=>{const e=below()[0];if(e)e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});a.id='moreB';a.hidden=true;f_.append(a,Object.assign(B('','📒 '+L().was,()=>go('day')),{id:'wasB'}))}
 const below=()=>{const m=$('#main'),d=m.getBoundingClientRect().bottom;return[...m.querySelectorAll(':scope>.tile.hi,:scope>.tile.no,:scope>.tile.put')].filter(e=>{const r=e.getBoundingClientRect();return r.bottom-d>r.height/3})};
 function more(){const b=$('#moreB');if(!b)return;let n=below().length;if(!n){b.hidden=true;return}b.textContent=f(L().below,{n});if(b.hidden){b.hidden=false;b.textContent=f(L().below,{n:below().length})}}
-function bar(){const b=$('#bar'),w=isSet(scr)||scr==='help';b.hidden=w;if(w)return;b.replaceChildren(B('','🔊 '+L().read,()=>{hush();speak(sayTxt)}),B('','📞 '+L().call,callKin))}
+function bar(){const b=$('#bar'),w=isSet(scr)||['help','nrec','nsave'].includes(scr);b.hidden=w;if(w)return;b.replaceChildren(B('','🔊 '+L().read,()=>{hush();speak(sayTxt)}),scr==='ppi'?B('','👪 '+L().pp.all,()=>{hush();go('pp')}):B('','📞 '+L().call,callKin))}
 function callKin(){const K=set.kin.filter(x=>x.p);hush();if(!K.length){toast(L().kNone,5000);return}if(K.length===1){dial(K[0].p);return}
   modal(h('h2','ttl',L().kWho),...K.map(x=>B('big','📞 '+(x.n||x.p),()=>{closeModal();dial(x.p)})),B('quiet',L().cancel,closeModal))}
 function dial(p){const n=p.replace(/[^\d+]/g,'');if(window.NATIVE)NATIVE.plugin.dial({phone:n}).catch(()=>{});else location.href='tel:'+n}
@@ -326,9 +335,13 @@ S.main=m=>{const t=L(),n=new Date(),p=partOf(n);head(t.today,{logo:1});const say
     else if(x.st==='ask'){open++;add('hi','❔',P,t.askTile,()=>go('ask',a))}
     else if(x.st==='left'){open++;add('no','✋',P,t.leftTile,()=>go('left',a))}});
   msDue().forEach(({k,id,x})=>post(k,id)?add('put','⏰',msN(x.id),f(t.sn.on,{t:hm(snzOf(k,id))}),()=>go('msr',{k,id})):add('hi',ico(MK[x.id].i),msN(x.id),t.ms.tile,()=>go('msr',{k,id})));const ES=evSoon(),MS=msDue().length;ES.forEach(({k,e})=>add('hi',e.i,f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),e.tk?t.tk.tile:t.tk.tile0,()=>go('evr',{k,id:e.id})));
+  // «Не забыть»: после таблеток и измерений, три записи, остальные — в списке
+  const NT=ntOpen();NT.slice(0,NT.length>4?3:4).forEach(n=>{const [b,s]=ntTile(n);m.append(b);say.push(s)});if(NT.length>4)m.append(Object.assign(tile('','🎙',t.nt.t,f(t.nt.more,{n:NT.length-3}),()=>go('nts')),{id:'ntMore'}));
   const done=I.filter(x=>['ok','empty','no'].includes(x.st)).sort((a,b)=>mark(a.k,a.s.id).at-mark(b.k,b.s.id).at).pop();
   if(done){const a=mark(done.k,done.s.id),x=done.st==='ok'?'✓ '+f(t.took,{t:hm(a.at)}):done.st==='empty'?'✓ '+t.emptyM:a.sk?t.skipM:cap(t.hK.no);const b=tile(done.st==='no'?'':'ok','💊',sPills(done.s),x,()=>done.st==='no'?openSlot(done.k,done.s.id):go('pills'));say.push(sPills(done.s)+'. '+x.replace('✓ ','')+'.');
     if(!open){b.querySelector('.b').append(h('div','',t.notNow));say.push(t.notNow+'.')}m.append(b)}
+  // С новыми разделами кнопки стоят сразу здесь, а не под «Дальше»: «Не забыть» не должна прятаться внизу
+  const KP=set.nt||set.wh||set.pp?h('div','two acts2'):null;if(KP)m.append(KP);
   // Дальше: ближайшие дела и приёмы на сегодня
   const k=key(n),up=[...I.filter(x=>x.st==='wait'||x.st==='early').map(x=>({tm:x.s.tm,i:'💊',x:sPills(x.s),fn:()=>x.st==='early'?go('rem',{k:x.k,id:x.s.id}):go('pills')})),...evsOn(k).filter(e=>at(k,e.tm)>n&&!ES.some(x=>x.e===e)).map(e=>({tm:e.tm,i:e.i,x:e.t,fn:()=>go('day')})),...msSlots(k).filter(z=>at(k,z.tm)>n&&!evd[k+'|'+z.id]).map(z=>({tm:z.tm,i:ico(MK[z.x.id].i),x:t.ms.plan[z.x.id],fn:()=>go('ms',{id:z.x.id})}))].sort((a,b)=>a.tm<b.tm?-1:1);
   up.slice(0,open||ES.length||MS?1:2).forEach((u,i)=>add('',u.i,i?t.then:t.next,u.x+' '+t.at+' '+tmS(u.tm),u.fn));
@@ -336,7 +349,8 @@ S.main=m=>{const t=L(),n=new Date(),p=partOf(n);head(t.today,{logo:1});const say
   if(fillDue())m.append(tile('hi','🔁','',t.fillT,fillAsk));
   if(window.NATIVE&&CHK.bad&&(set.pillsOn||set.evs.some(e=>e.al)||msOn().length))m.append(tile('hi','🔔','',t.cBadTile,()=>toast(t.hold)));
   if(UPD.a)m.append(tile('','🔄','',t.upd_tile+' ('+UPD.n+')',updOffer));
-  if(set.acts.some(a=>a.on)||set.lists.some(l=>l.on)||msOn().length)m.append(Object.assign(B('big','➕ '+t.mk.t,()=>go('mark')),{id:'markB'}));
+  const K=[set.nt&&Object.assign(B('big go','🎙 '+t.nt.t,()=>go('nrec')),{id:'ntB'}),(set.acts.some(a=>a.on)||set.lists.some(l=>l.on)||msOn().length)&&Object.assign(B('big','➕ '+t.mk.t,()=>go('mark')),{id:'markB'}),set.wh&&Object.assign(B('big','🔑 '+t.wh.t,()=>go('wh')),{id:'whB'}),set.pp&&Object.assign(B('big','👪 '+t.pp.t,()=>go('pp')),{id:'ppB'})].filter(Boolean);
+  if(KP){if(K.length%2)K[K.length-1].style.gridColumn='1/-1';KP.append(...K)}else m.append(...K);
   const ST=starred();if(ST.length){const g=h('div','acts');ST.forEach(a=>{g.append(actTile(a,'main'));say.push(actName(a)+': '+actWhen(a)+'.')});m.append(g)}
   sayTxt=say.join(' ')};
 function fillAsk(){const t=L();modal(h('h2','ttl hic','🔁 '+t.fillT),B('big go','✓ '+t.fillDone,()=>{set.fill.done=key(new Date());save();closeModal();render()}),B('quiet',t.close,closeModal))}
@@ -481,6 +495,7 @@ S.day=m=>{const t=L(),o=arg.o||0,n=new Date(),k=key(day(n,o)),now=pad(n.getHours
   mlog.filter(e=>key(new Date(e.at))===k).forEach(e=>R.push({tm:pad(new Date(e.at).getHours())+':'+pad(new Date(e.at).getMinutes()),i:ico(MK[e.k].i),x:msN(e.k)+': '+msTxt(e),fn:()=>go('msh',{id:e.k,b:'day',ba:{o}})}));
   msSlots(k).filter(z=>evd[k+'|'+z.id]>1).forEach(z=>R.push({tm:z.tm,i:ico(MK[z.x.id].i),x:msN(z.x.id)+': '+t.sk.day,fn:+n<msEnd(z)?()=>modal(h('h2','ttl',msN(z.x.id)+': '+t.sk.day),B('','↩ '+t.undo,()=>{delete evd[k+'|'+z.id];LS.set('evd',evd);sync();closeModal();go(+n>=+at(k,z.tm)?'msr':'day',{k,id:z.id})}),B('quiet',t.close,closeModal)):null}));
   msSlots(k).filter(z=>+at(k,z.tm)>+n&&!evd[k+'|'+z.id]).forEach(z=>R.push({tm:z.tm,i:ico(MK[z.x.id].i),x:t.ms.plan[z.x.id]+' 🔔'}));
+  notes.filter(z=>z.dn&&key(new Date(z.dn))===k).forEach(z=>{const d=new Date(z.dn);R.push({tm:pad(d.getHours())+':'+pad(d.getMinutes()),i:ntIco(z),x:(z.nn?'✕ ':'✓ ')+t.nt.t+': '+ntLow(z),fn:()=>go('note',{id:z.id,b:'day',ba:{o}})})});
   R.sort((a,b)=>a.tm<b.tm?-1:a.tm>b.tm?1:0);const w=h('div','evl');let cut=o!==0;sayTxt=cap(t.wd[kd(k).getDay()])+', '+dd(kd(k))+'. ';
   R.forEach(r=>{if(!cut&&r.tm>now){cut=true;w.append(h('p','hic',f(t.nowIs,{t:hm(n)})));sayTxt+=f(t.nowIs,{t:hm(n)})+' '}
     const b=h(r.fn?'button':'div','ev '+(r.c||'')+(o===0&&r.tm>now?' fut':''),h('span','t',tmS(r.tm)),h('span','e',r.i),h('span','x',r.x),r.fn);
@@ -601,6 +616,108 @@ S.s_mk=m=>{const t=L(),q=t.ms,id=arg.id,x=msOf(id);if(!x){go('s_ms');return}cons
     if(D.on&&(!x.on||D.tms.join()!==x.tms.join()||D.days.join()!==x.days.join()))D.since=Date.now();set.ms[set.ms.indexOf(x)]=D;save();toast('✓ '+t.saved);go('s_ms');if(D.on&&D.tms.length&&window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}),{id:'msSave'}));
   if(mlog.some(e=>e.k===id))m.append(B('','📈 '+q.hist,()=>go('msh',{id,b:'s_ms'})))};
 
+/* ======================= 🎙 Не забыть, 🔑 Где лежит, 👪 Мои люди =======================
+   Три раздела для памяти; каждый близкий включает отдельно (set.nt, set.wh, set.pp). Речь не распознаётся: хранится сам голос, интернет не нужен.
+   Записи «Не забыть» — notes (md.nt): i — значок (NK), sig — когда подать сигнал, rg — экран по сигналу уже открывали, dn — когда закрыто (nn: 1 — «уже не нужно»), x — голос стёрт, tx — текст вместо голоса.
+   Вещи — where (md.wh), люди — set.men. Голос и фото — в базе: nt.<id>; wh.<id>, wa.<id>; pp.<id>, pa.<id>. */
+const NK={buy:'🛒',call:'📞',go:'🚶',say:'💬'},WP=['📕','🔑','👓','📄','💊','❤️','🔌','📺'];
+const ntSave=()=>{const r=LS.set('nt',notes);sync();return r},ntOpen=()=>set.nt?notes.filter(n=>!n.dn).sort((a,b)=>ntDue(b)-ntDue(a)||b.at-a.at):[],ntOf=id=>notes.find(n=>n.id===id);
+const ntDue=n=>n.sig&&!n.dn&&n.sig<=Date.now()?1:0,ntName=n=>n.tx||(n.i?L().nt.k[n.i]:L().nt.voice),ntLow=n=>n.tx||lc(ntName(n)),ntIco=n=>NK[n.i]||(n.tx?'📝':'🎙'),wAt=a=>whenTxt({k:key(new Date(a)),at:a});
+const sigTxt=a=>{const k=key(new Date(a)),n=new Date();return(k===key(n)?L().todayL:k===key(day(n,1))?L().tomorrow:dd(new Date(a)))+' '+L().at+' '+hm(a)};
+// Ближайшие удобные времена: через час, затем 9:00 и 18:00 — сегодня, если до них больше часа, или завтра
+function sigList(){const n=new Date(),R=[[+n+60*MIN,L().nt.hour]];for(const [d,h_] of [[0,9],[0,18],[1,9],[1,18]]){const a=day(n,d);a.setHours(h_);if(+a>+n+61*MIN&&R.length<3)R.push([+a,cap(d?L().tomorrow:L().todayL)+', '+hm(a)])}return R}
+function ntPrune(){const a=Date.now()-3*864e5,b=Date.now()-190*864e5;let c=0;notes.forEach(n=>{if(n.dn&&n.dn<a&&!n.x){n.x=1;c=1;DB.del('nt.'+n.id)}});const z=notes.filter(n=>!(n.dn&&n.dn<b));if(c||z.length!==notes.length){notes=z;LS.set('nt',notes)}}
+/* Запись голоса. Одна на всё приложение (RC); звук не теряется: что бы ни прервало запись «Не забыть», сказанное сохраняется */
+let RC=null;
+async function recOn(o){recOff(1);hush();try{speechSynthesis.cancel()}catch(_){}const me=RC={...o,t0:0};let s=null;
+  const free=()=>{clearInterval(me.iv);clearTimeout(me.lim);s&&s.getTracks().forEach(x=>x.stop());try{me.ac&&me.ac.close()}catch(_){}};
+  try{s=await navigator.mediaDevices.getUserMedia({audio:true});if(RC!==me){free();return}const r=me.r=new MediaRecorder(s,{audioBitsPerSecond:32000}),P=[];
+    r.ondataavailable=e=>{if(e.data.size)P.push(e.data)};
+    r.onstop=()=>{free();if(RC===me)RC=null;if(me.x)return;if(!P.length){o.no();return}const fr=new FileReader();fr.onload=()=>o.ok(fr.result);fr.onerror=()=>o.no();fr.readAsDataURL(new Blob(P,{type:r.mimeType||'audio/webm'}))};
+    r.start(1000);me.t0=Date.now();me.lim=setTimeout(()=>RC===me&&recOff(),180000);
+    try{const A=me.ac=new AudioContext(),q=A.createAnalyser();q.fftSize=512;A.createMediaStreamSource(s).connect(q);const d=new Uint8Array(q.fftSize);me.lv=()=>{q.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));return Math.min(1,m/70)}}catch(_){}
+    me.iv=setInterval(()=>recUp(me),150);if(o.go)o.go();recUp(me)}catch(_){free();if(RC===me){RC=null;o.no()}}}
+// x — выбросить записанное
+function recOff(x){const m=RC;if(!m)return;m.x=x;RC=null;if(m.r&&m.r.state!=='inactive')m.r.stop()}
+function recUp(m){const t=$('#recT');if(!t)return;const s=m.t0?Math.floor((Date.now()-m.t0)/1000):0;t.textContent=m.t0?'● '+L().nt.rec+' '+Math.floor(s/60)+':'+pad(s%60):L().nt.wait;const w=$('#recW');if(w&&m.lv&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const v=m.lv();[...w.children].slice(1).forEach((e,i)=>w.children[i].style.height=e.style.height);w.lastChild.style.height=6+v*58+'px'}}
+const recView=()=>{const w=h('div','wave',...[...Array(15)].map((_,i)=>h('i')));w.id='recW';w.setAttribute('aria-hidden','true');[...w.children].forEach(e=>e.style.height='6px');const t=h('p','ct noc rect',L().nt.wait);t.id='recT';const c=h('div','mic','🎙');c.id='recM';c.setAttribute('aria-hidden','true');return[c,w,t]};
+// Запись внутри анкеты (вещь, человек): окно с одной кнопкой «Готово»
+function recAsk(title,cb){const t=L();modal(h('h2','ttl',title),...recView(),Object.assign(B('big go','✓ '+t.done,()=>{if(RC&&RC.t0)recOff()}),{id:'recOk'}),Object.assign(B('quiet','✕ '+t.nt.no,closeModal),{id:'recNo'}));
+  recOn({box:1,ok:u=>{$('#modal').hidden=true;cb(u)},no:()=>{$('#modal').hidden=true;toast(t.recErr,6000)}})}
+// Кнопка «Послушать»: src — ключ в базе или сама запись; нажать ещё раз — остановить
+function playB(cls,txt,src,id){let u=null,me=null;const b=B(cls,'▶ '+txt,()=>{if(me&&snd===me){hush();return}hush();try{speechSynthesis.cancel()}catch(_){}if(!u){toast(L().nt.gone,4000);return}const a=me=snd=new Audio(u),end=()=>{if(me===a){me=null;b.textContent='▶ '+txt}if(snd===a)snd=null};a.onended=a.onerror=a.onpause=end;b.textContent='⏹ '+L().nt.stop;a.play().catch(end)});
+  if(id)b.id=id;if(/^data:/.test(src))u=src;else DB.get(src).then(v=>u=v);return b}
+/* ---- 🎙 Не забыть: запись ---- */
+S.nrec=m=>{const t=L(),q=t.nt,A=arg;head('🎙 '+q.t);sayTxt='';
+  if(A.err){m.append(h('h2','ttl hic',q.errT),h('p','ct',q.errN));const i=inp('ntTx',q.tx,A.tx||'','area');i.querySelector('textarea').oninput=e=>A.tx=e.target.value;m.append(i,h('div','sp'),Object.assign(B('big go','✓ '+t.save,()=>{const x=$('#ntTx').value.trim().slice(0,200);if(!x){toast(q.txNo);return}noteAdd(null,x)}),{id:'ntTxB'}),B('','🎙 '+q.again,()=>go('nrec')));return}
+  m.append(h('h2','ttl',q.say),h('p','ct',q.sayN),h('div','sp'),...recView(),h('div','sp'),h('p','ct mut',q.slow),
+    Object.assign(B('big go','✓ '+t.done,()=>{if(A.demo){go(A.b||'main');return}if(RC&&RC.t0){A.fin=1;recOff()}}),{id:'nOk'}),Object.assign(B('quiet','✕ '+q.no,()=>{recOff(1);go(A.demo&&A.b||'main')}),{id:'nNo'}));
+  if(A.demo){$('#recT').textContent='● '+q.rec+' 0:07';[...$('#recW').children].forEach((e,i)=>e.style.height=[16,30,52,38,64,44,26,56,64,40,22,48,60,34,18][i]+'px')}
+  else if(!RC&&!A.fin)recOn({note:1,ok:u=>noteAdd(u),no:()=>{if(scr==='nrec'&&arg===A){A.fin=0;A.err=1;render()}}});else recUp(RC)};
+// Сразу сохранить; значок и сигнал — потом и по желанию. cur — человек ещё на экране записи
+async function noteAdd(u,tx){const cur=scr==='nrec',n={id:'nt'+Date.now().toString(36),at:Date.now(),i:'',sig:0,...(tx?{tx}:{})};
+  try{if(u)await DB.set('nt.'+n.id,u);notes.push(n);if(!ntSave()){notes.pop();DB.del('nt.'+n.id);throw 0}}catch(_){toast(L().bk.fail,6000);return}
+  if(cur&&scr==='nrec')go('nsave',{id:n.id});else{toast('✓ '+L().nt.kept,4000);if(scr==='main')render()}}
+S.nsave=m=>{const t=L(),q=t.nt,n=ntOf(arg.id),A=arg;if(!n){go('main');return}head('🎙 '+q.t);m.append(h('h2','ttl okc','✓ '+q.ok));sayTxt='';if(!n.tx)m.append(playB('',q.play,'nt.'+n.id,'nPlay'));else m.append(h('p','ct',n.tx));
+  const g=h('div','two');g.id='nK';Object.keys(NK).forEach(k=>{const b=B(n.i===k?'sel':'',NK[k]+' '+q.k[k],()=>{n.i=n.i===k?'':k;ntSave();render()});b.setAttribute('aria-pressed',n.i===k);b.dataset.k=k;g.append(b)});m.append(h('p','',q.what),g);
+  const L1=A.L||(A.L=sigList()),s=h('div','two');s.id='nS';[[0,q.sig0],...L1].forEach(([a,x],j)=>{const on=(A.s||0)===j,b=B(on?'sel':'',x,()=>{A.s=j;n.sig=j===1?Date.now()+60*MIN:a;delete n.rg;ntSave();render()});b.setAttribute('aria-pressed',on);s.append(b)});m.append(h('p','',q.when),s);
+  if(n.sig&&!window.NATIVE)m.append(h('p','note',t.webOnly));m.append(h('div','sp'),h('p','ct mut',q.stay),
+    Object.assign(B('big go','✓ '+t.save,()=>{hush();toast('✓ '+t.saved);go('main');if(n.sig&&window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())}),{id:'nSave'}),
+    Object.assign(B('quiet','🗑 '+t.del,()=>modal(h('h2','ttl',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{hush();notes=notes.filter(x=>x!==n);DB.del('nt.'+n.id);ntSave();go('main')})))),{id:'nDel'}))};
+/* Запись: послушать и закрыть. Закрытую можно вернуть из «Что было сегодня» */
+const noteDo=(n,o)=>{hush();Object.assign(n,o);ntSave()};
+S.note=m=>{const t=L(),q=t.nt,D=arg.demo,n=D?{at:Date.now()-2*36e5,i:'buy',sig:0}:ntOf(arg.id);if(!n){go('main');return}if(!D&&ntDue(n)&&!n.rg){n.rg=1;ntSave()}head('🎙 '+q.t);const nm=ntName(n),w=q.at+' '+wAt(n.at),out=()=>go(D&&arg.b||'main');
+  m.append(h('div','sp'),h('div','ct nti',ntIco(n)),h('h2','ttl hic',nm),h('p','ct mut',w));sayTxt=q.t+': '+nm+'. '+w+'. ';if(D)m.append(h('p','ct okc','🎓 '+q.demo));
+  if(n.dn){const x=(n.nn?q.nnAt:q.dnAt)+' '+wAt(n.dn);m.append(h('p','ct okc',(n.nn?'✕ ':'✓ ')+x));sayTxt+=x+'.'}else if(n.sig&&n.sig>Date.now())m.append(h('p','ct hic','🔔 '+sigTxt(n.sig)));
+  m.append(h('div','sp'));if(!n.tx&&!n.x){const b=playB('big sel',q.playN,D?'':'nt.'+n.id,'nPlay');m.append(D?Object.assign(B('big sel','▶ '+q.playN,()=>toast('🎓 '+q.demo)),{id:'nPlay'}):b);if(!n.dn)sayTxt+=q.tap}
+  if(n.dn){m.append(Object.assign(B('big','↩ '+q.back,()=>{noteDo(n,{dn:0,nn:0,sig:0});delete n.rg;ntSave();go('note',{id:n.id})}),{id:'nBack'}));return}
+  m.append(Object.assign(B('big go','✓ '+q.done,()=>{if(!D){noteDo(n,{dn:Date.now()});toast('✓ '+q.doneT,5000)}out()}),{id:'nDone'}),
+    h('div','two',Object.assign(B('','⏰ '+q.later,()=>{if(D){out();return}hush();modal(h('h2','ttl','⏰ '+q.when),...sigList().map(([a,x])=>B('big',x,()=>{closeModal();noteDo(n,{sig:a});delete n.rg;ntSave();toast('🔔 '+sigTxt(a),4000);go('main');if(window.NATIVE)NATIVE.plugin.fix({what:'notif'}).catch(()=>{}).then(()=>chk())})),window.NATIVE?null:h('p','note',t.webOnly),B('quiet',t.cancel,closeModal))}),{id:'nLater'}),
+      Object.assign(B('','🗑 '+q.nn,()=>{if(!D){noteDo(n,{dn:Date.now(),nn:1});toast(q.doneT,5000)}out()}),{id:'nDrop'})))};
+const ntTile=n=>{const d=ntDue(n),s=L().nt.t+' · '+(n.sig?'🔔 '+sigTxt(n.sig):L().nt.at+' '+wAt(n.at)),x=n.tx?(n.tx.length>60?n.tx.slice(0,57)+'…':n.tx):ntName(n)+'. '+L().nt.tap,b=tile('hi',ntIco(n),s,x,()=>go('note',{id:n.id}));b.classList.add('nt');b.dataset.n=n.id;if(d)b.classList.add('due');return[b,s.replace('🔔 ','')+'. '+x]};
+S.nts=m=>{const t=L();head('🎙 '+t.nt.t);sayTxt='';ntOpen().forEach(n=>{const [b,s]=ntTile(n);m.append(b);sayTxt+=s+' '});if(!sayTxt){m.append(h('p','ct mut',t.nothing));sayTxt=t.nothing}m.append(h('div','sp'),B('big go','🎙 '+t.nt.t,()=>go('nrec')))};
+/* ---- 🔑 Где лежит ---- */
+const whSave=()=>LS.set('wh',where),whOf=id=>where.find(x=>x.id===id),pim=(k,cls,alt)=>{const i=h('img',cls);i.alt=alt||'';i.hidden=true;DB.get(k).then(v=>{if(v){i.src=v;i.hidden=false}});return i};
+S.wh=m=>{const t=L(),q=t.wh,A=[...where].sort((a,b)=>a.t.localeCompare(b.t,set.lang));head('🔑 '+q.t);sayTxt=A.length?'':q.none;if(!A.length)m.append(h('p','ct',q.none));
+  A.forEach(x=>{const s=x.pl||(x.ph?q.seeP:q.seeV),b=tile('','',x.t,s,()=>go('whi',{id:x.id})),i=b.querySelector('.i');b.dataset.w=x.id;if(x.ph){i.classList.add('th');i.append(pim('wh.'+x.id))}else i.textContent=x.i;m.append(b);sayTxt+=x.t+': '+s+'. '});
+  m.append(h('div','sp'),Object.assign(B('big go','➕ '+q.add,()=>go('whe')),{id:'whAdd'}))};
+S.whi=m=>{const t=L(),q=t.wh,x=whOf(arg.id);if(!x){go('wh');return}head('🔑 '+q.t);m.append(x.ph?pim('wh.'+x.id,'pic big1',x.t):h('div','ct nti',x.i),h('h2','ttl',x.t));if(x.pl)m.append(h('p','ttl hic',x.pl));const w=(x.ck?q.ck:q.at)+' '+wAt(x.ck||x.at);m.append(h('p','ct mut',w),h('div','sp'));sayTxt=x.t+'. '+(x.pl?x.pl+'. ':'')+w+'.';
+  if(x.au)m.append(playB(x.pl||x.ph?'big':'big sel',t.nt.playN,'wa.'+x.id,'whPlay'));
+  m.append(Object.assign(B('big go','✓ '+q.yes,()=>{hush();x.ck=Date.now();whSave();toast('✓ '+t.saved);go('main')}),{id:'whYes'}),Object.assign(B('','📷 '+q.move,()=>go('whe',{id:x.id})),{id:'whMove'}))};
+// Новая вещь: сначала что, потом где. Переложили — новое место целиком заменяет старое: прежнее фото не должно сбить с толку
+let WDR=null;
+S.whe=m=>{const t=L(),q=t.wh,o=arg.id&&whOf(arg.id);if(!arg.D&&!arg.id&&WDR&&Date.now()-WDR.t<15*MIN)arg.D=WDR.D;WDR=null;
+  const D=arg.D||(arg.D=o?{id:o.id,i:o.i,t:o.t,s:1,pl:''}:{id:'w'+Date.now().toString(36),i:'📦',t:'',s:0,pl:''}),A=arg;head('🔑 '+q.t);
+  if(!D.s){m.append(h('h2','ttl',q.what));sayTxt=q.what;const g=h('div','two');q.p.forEach((n,j)=>{const b=B('',WP[j]+' '+n,()=>{const z=where.find(x=>x.t===n);if(z){go('whi',{id:z.id});return}D.i=WP[j];D.t=n;D.s=1;render()});b.dataset.p=j;g.append(b)});m.append(g,inp('whT',q.other,D.t));
+    m.append(h('div','sp'),Object.assign(B('big go',t.wz.next+' ➔',()=>{const n=$('#whT').value.trim().slice(0,40);if(!n){toast(q.needT);return}D.t=n;D.s=1;render();$('#main').scrollTop=0}),{id:'whNext'}));return}
+  const keep=()=>{const e=$('#whP');if(e)D.pl=e.value},on=()=>scr==='whe'&&arg===A;m.append(h('h2','ttl',D.t),h('p','ct',q.how));sayTxt=D.t+'. '+q.how;
+  if(D.ph){const i=h('img','pic');i.src=D.ph;i.alt='';m.append(i)}
+  const pk=cam=>async()=>{keep();const u=await pickPhoto(cam);if(u){D.ph=u;if(on())render()}};m.append(Object.assign(B('big','📷 '+(D.ph?q.re:q.snap),pk(true)),{id:'whPh'}),B('quiet','🖼 '+t.phPick,pk(false)));
+  m.append(Object.assign(B('big','🎙 '+(D.au?q.reV:q.say),()=>{keep();recAsk(q.sayT,u=>{D.au=u;if(on())render()})}),{id:'whAu'}));if(D.au)m.append(playB('',t.nt.play,D.au));
+  m.append(inp('whP',q.pl,D.pl),h('div','sp'),Object.assign(B('big go','✓ '+t.save,async()=>{keep();const pl=D.pl.trim().slice(0,80);if(!pl&&!D.ph&&!D.au){toast(q.need,5000);return}hush();
+    try{for(const [k,v] of [['wh.',D.ph],['wa.',D.au]])if(v)await DB.set(k+D.id,v);else await DB.del(k+D.id);const z={id:D.id,i:D.i,t:D.t,pl,at:Date.now(),ph:D.ph?1:0,au:D.au?1:0},old=where;where=[...where.filter(x=>x.id!==D.id),z];if(!whSave()){where=old;throw 0}}catch(_){toast(t.bk.fail,6000);return}
+    A.ok=1;toast('✓ '+t.saved);go('whi',{id:D.id})}),{id:'whSave'}));
+  if(o)m.append(Object.assign(B('quiet','🗑 '+q.del,()=>modal(h('h2','ttl',o.t),h('p','ct',t.delQ),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{where=where.filter(x=>x!==o);DB.del('wh.'+o.id);DB.del('wa.'+o.id);whSave();A.ok=1;go('wh')})))),{id:'whDel'}))};
+/* ---- 👪 Мои люди: без проверок и оценок ---- */
+const manOf=id=>set.men.find(x=>x.id===id);
+S.pp=m=>{const t=L();head('👪 '+t.pp.t);sayTxt=set.men.length?'':t.pp.none;if(!set.men.length)m.append(h('p','ct',t.pp.none));const g=h('div','two ppl');set.men.forEach(x=>{const f_=h('span','ppf','👤'),b=h('button','',f_,h('b','',x.n),x.w&&h('span','s',x.w),()=>go('ppi',{id:x.id}));b.type='button';b.dataset.p=x.id;if(x.ph)DB.get('pp.'+x.id).then(v=>{if(v){const i=h('img');i.alt='';i.src=v;f_.replaceChildren(i)}});g.append(b);sayTxt+=x.n+(x.w?', '+x.w:'')+'. '});m.append(g)};
+S.ppi=m=>{const t=L(),x=manOf(arg.id);if(!x){go('pp');return}head('👪 '+t.pp.t);m.append(x.ph?pim('pp.'+x.id,'pic big1',x.n):h('div','ct nti','👤'),h('h2','ttl big2 hic',x.n));if(x.w)m.append(h('p','ttl',cap(x.w)));if(x.ab)m.append(h('p','ct',x.ab));sayTxt=[x.n,x.w&&cap(x.w),x.ab].filter(Boolean).join('. ')+'.';
+  m.append(h('div','sp'));if(x.au)m.append(playB('big',t.pp.play,'pa.'+x.id,'ppPlay'));if(x.p)m.append(Object.assign(B('big go','📞 '+t.call+': '+x.n,()=>{hush();dial(x.p)}),{id:'ppCall'}))};
+/* ---- ⚙️ ---- */
+const onB=(k,i,q)=>{const e=opt(i,q.on,q.onN,!!set[k],()=>{set[k]=set[k]?0:1;save();render()});e.id='onB';return e};
+S.s_n=m=>{const t=L();head(t.s_n,{win:1});m.append(onB('nt','🎙',t.nt),h('p','note',t.nt.setN),Object.assign(B('','🎓 '+t.ms.try,()=>lesson('note')),{id:'ntTry'}))};
+S.s_wh=m=>{const t=L();head(t.s_wh,{win:1});m.append(onB('wh','🔑',t.wh),h('p','note',t.wh.setN),h('p','note hic',t.wh.priv))};
+S.s_pp=m=>{const t=L(),q=t.pp;head(t.s_pp,{win:1});m.append(onB('pp','👪',q),h('p','note',q.setN));set.men.forEach(x=>{const e=opt('👤',x.n,x.w,null,()=>go('man',{id:x.id}));e.dataset.p=x.id;m.append(e)});if(set.men.length<12)m.append(Object.assign(B('big go','➕ '+q.add,()=>go('man',{})),{id:'ppAdd'}))};
+S.man=m=>{const t=L(),q=t.pp,o=manOf(arg.id),D=arg.D||(arg.D=o?{...o,ph:null,au:null}:{id:'p'+Date.now().toString(36),n:'',w:'',ab:'',p:''}),A=arg,on=()=>scr==='man'&&arg===A;head(o?o.n:q.add,{win:1});
+  const keep=()=>{const e=$('#pN');if(e&&on()){D.n=e.value;D.w=$('#pW').value;D.ab=$('#pA').value;D.p=$('#pP').value}},re=fn=>()=>{keep();fn();render()};
+  if(o&&!D.ld){D.ld=1;Promise.all([DB.get('pp.'+o.id),DB.get('pa.'+o.id)]).then(([a,b])=>{D.ph=D.ph||a||null;D.au=D.au||b||null;if(on()&&(a||b)){keep();render()}})}
+  m.append(inp('pN',q.n,D.n),inp('pW',q.w,D.w),inp('pA',q.ab,D.ab,'area'),inp('pP',t.kPhone,D.p,'tel'));m.querySelector('#pW').placeholder=q.wP;m.querySelector('#pA').placeholder=q.abP;m.querySelector('#pA').style.minHeight='80px';
+  m.append(h('p','hic',q.ph));if(D.ph){const i=h('img','pic');i.src=D.ph;i.alt='';m.append(i)}m.append(h('div','row',...[[true,'📷 '+t.phSnap],[false,'🖼 '+t.phPick]].map(([c,x])=>B('',x,async()=>{keep();const u=await pickPhoto(c);if(u){D.ph=u;if(on()){keep();render()}}}))),D.ph?B('quiet',t.phDel,re(()=>D.ph=null)):'');
+  m.append(h('p','hic',q.v),h('p','note',q.vN),Object.assign(B('','🎙 '+(D.au?t.wh.reV:q.rec),()=>{keep();recAsk(q.v,u=>{D.au=u;if(on()){keep();render()}})}),{id:'pRec'}));if(D.au)m.append(playB('',t.nt.play,D.au),B('quiet','🗑 '+t.recDel,re(()=>D.au=null)));
+  m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.save,async()=>{keep();const n=D.n.trim().slice(0,30);if(!n){toast(q.need);return}hush();const z={id:D.id,n,w:D.w.trim().slice(0,40),ab:D.ab.trim().slice(0,160),p:D.p.trim().slice(0,30),ph:D.ph?1:0,au:D.au?1:0};
+    try{for(const [k,v] of [['pp.',D.ph],['pa.',D.au]])if(v)await DB.set(k+D.id,v);else await DB.del(k+D.id)}catch(_){toast(t.bk.fail,6000);return}if(o)set.men[set.men.indexOf(o)]=z;else{set.men.push(z);set.pp=1}save();toast('✓ '+t.saved);go('s_pp')}),{id:'pSave'}));
+  if(o)m.append(B('noc','🗑 '+t.del,()=>modal(h('h2','ttl',f(t.mk.delQ,{n:o.n})),h('div','row',B('',t.keep,closeModal),B('noc','🗑 '+t.del,()=>{set.men=set.men.filter(x=>x!==o);DB.del('pp.'+o.id);DB.del('pa.'+o.id);save();go('s_pp')})))))};
+
 /* ---- Неделя ---- */
 function weekView(m,edit){const t=L(),o=arg.w||0,n=new Date(),mon=day(n,-((n.getDay()+6)%7)+o*7),ks=[...Array(7)].map((_,i)=>key(day(mon,i)));
   const nav=h('div','row');const a=B('','◀',()=>go(scr,{w:o-1}),'−7'),b=B('','▶',()=>go(scr,{w:o+1}),'+7');b.disabled=o>=0;a.style.flex=b.style.flex='0 0 48px';const c=h('p','ct',dd(mon)+' – '+dd(day(mon,6)));c.style.cssText='align-self:center;flex:1 1 0;min-width:0;font-size:calc(17px*var(--ts,1))';nav.style.flexWrap='nowrap';nav.append(a,c,b);m.append(nav);
@@ -628,8 +745,8 @@ S.set=m=>{const t=L();head(t.settings,{win:1});if(set.lock)m.append(h('p','note'
   const N=!!window.NATIVE,g=t.sg,pl=[set.pillsOn?sorted().map(s=>tmS(s.tm)).join(', '):'',...msOn().map(x=>msN(x.id))].filter(Boolean).join(' · ');
   const G=[['med','💊',[['💊','s_p',t.s_pN],['⏳','s_m',t.s_mN],['bp','s_ms',msOn().length?msOn().map(x=>msN(x.id)).join(', '):t.s_msN]],pl],
     ['rem','🔔',[['🔔','s_a',alSum()],...(N?[['🛡','s_c',t.s_cN]]:[])],N&&CHK.bad?'':alSum(),N&&CHK.bad?'⚠️ '+g.bad:''],
-    ['do','📅',[['🕐','s_e',t.s_eN],['✅','s_l',t.s_lN],['👜','s_tk',t.s_tkN]]],
-    ['kin','📞',[['📞','s_k',t.s_kN],['📊','s_h',t.s_hN]],set.kin.some(x=>x.p)?set.kin.filter(x=>x.p).map(x=>x.n||x.p).join(', '):g.noKin],
+    ['do','📅',[['🕐','s_e',t.s_eN],['✅','s_l',t.s_lN],['👜','s_tk',t.s_tkN],['🎙','s_n',set.nt?t.sg.onS:t.s_nN],['🔑','s_wh',set.wh?t.sg.onS:t.s_whN]]],
+    ['kin','📞',[['📞','s_k',t.s_kN],['👪','s_pp',set.pp?t.sg.onS:t.s_ppN],['📊','s_h',t.s_hN]],set.kin.some(x=>x.p)?set.kin.filter(x=>x.p).map(x=>x.n||x.p).join(', '):g.noKin],
     ['view','🎨',[['🎨','s_v',t.s_vN],...(N?[['📱','s_w',t.s_wN]]:[]),['🔒']],t.s_vN],
     ['app','🛠',[['💾','s_d',t.s_dN],['🎓','s_t',t.s_tN],['🚀','wiz',t.wizN],['ℹ️','s_i',t.s_iN]],UPD.a?'🔄 '+f(g.upd,{n:UPD.n}):'']];
   const row=([i,k,n])=>{if(!k)return opt('🔒',t.vLock,'',!!set.lock,()=>{set.lock=!set.lock;save();render()});const e=opt('',t[k],n,null,()=>go(k));e.querySelector('.i').append(ico(i));e.dataset.k=k;return e};
@@ -690,7 +807,7 @@ function alertForm(m){const t=L();m.append(h('div','opt',h('span','i','📝'),h(
   Object.keys(I).forEach(k=>{if(k==='light'&&!window.NATIVE)return;m.append(opt(I[k],t.aK[k],t.aN[k],!!set.al[k],async()=>{if(k==='own'&&!set.al.own&&!(await DB.get('voice'))){toast(t.recNeed);recBox();return}set.al[k]=set.al[k]?0:1;if(set.al.own&&set.al.voice)set.al[k==='own'?'voice':'own']=0;save();render()}));
     if(k==='own')m.append(B('','🎙 '+t.recGo+' ▶',recBox))});
   m.append(h('p','hic',t.aNow+' '+alSum()),h('p','note',t.aRep),seg(Object.entries(t.aR),set.rep,v=>{set.rep=+v;save()}));
-  m.append(Object.assign(B(WZ?'big':'big go','▶ '+t.aTry,()=>{go('rem',{demo:1});if(window.NATIVE)NATIVE.plugin.test({sec:0}).catch(()=>{});else webAlert(sayTxt)}),{id:'tryB'}));
+  m.append(Object.assign(B(WZ?'big':'big go','▶ '+t.aTry,()=>{go('rem',{demo:1});if(window.NATIVE)NATIVE.plugin.test({sec:0}).catch(()=>{});else webAlert(sayTxt,1)}),{id:'tryB'}));
   if(!window.NATIVE){m.append(h('p','note',t.webOnly));const a=h('a','',t.getApk);a.href='https://github.com/'+GH+'/releases/latest';a.target='_blank';a.rel='noopener';m.append(a)}}
 async function recBox(){const t=L(),v=await DB.get('voice'),go1=B('big go',REC?'⏹ '+t.recStop:'🎙 '+t.recGo,async()=>{
     if(REC){REC.stop();return}
@@ -778,9 +895,9 @@ S.help=m=>{const t=L(),p=TOURS[prev]&&prev!=='rem'?prev:'main';head(t.help,{win:
 S.s_d=m=>{const t=L(),a=LS.get('bakAt',0);head(t.s_d,{win:1});m.append(h('p','note',t.bk.what),h('p','note hic',t.bk.priv));
   m.append(Object.assign(B('big go','💾 '+t.bk.save,()=>backupSave(false)),{id:'bSave'}));if(window.NATIVE)m.append(Object.assign(B('','📤 '+t.bk.send,()=>backupSave(true)),{id:'bSend'}));
   m.append(h('p','note',t.bk.last+' '+(a?dd(new Date(a))+', '+hm(a):t.bk.never)),h('div','sp'),h('p','note',t.bk.loadN),Object.assign(B('big','📂 '+t.bk.load,filePick),{id:'bLoad'}))};
-const FKEY=/^(voice|(?:ph|th)\.\w{1,20}|d\d{1,16})$/;
+const FKEY=/^(voice|(?:ph|th|nt|wh|wa|pp|pa)\.\w{1,20}|d\d{1,16})$/;
 async function backupText(){const K=await DB.run('readonly',s=>s.getAllKeys()),V=await DB.run('readonly',s=>s.getAll()),files={};K.forEach((k,i)=>{if(FKEY.test(k)&&typeof V[i]==='string')files[k]=V[i]});
-  return JSON.stringify({app:'myday',v:APP_VERSION,date:new Date().toISOString(),set,log,day:dlog,ms:mlog,files})}
+  return JSON.stringify({app:'myday',v:APP_VERSION,date:new Date().toISOString(),set,log,day:dlog,ms:mlog,nt:notes,wh:where,files})}
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function backupSave(send){const t=L().bk,mime='application/json';let P=null;
   try{const n=new Date(),name='myday-backup-'+key(n)+'-'+pad(n.getHours())+pad(n.getMinutes())+'.json',b=new Blob([await backupText()],{type:mime});let msg=t.saved;
@@ -794,7 +911,7 @@ function filePick(){const i=h('input');i.type='file';i.accept='.json,application
 // Файл мог испортиться или быть чужим: берём только то, что понимаем; без расписания — отказ
 function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q||typeof q!=='object')throw 0;
   const TM=/^([01]\d|2[0-3]):[0-5]\d$/,DK=/^\d{4}-\d\d-\d\d$/,ID=/^[a-z0-9]{1,16}$/i,str=(v,n)=>typeof v==='string'?v.slice(0,n):'',one=(v,a,d)=>a.includes(v)?v:d,arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[],num=v=>Number.isFinite(v)?v:0,ds=v=>Array.isArray(v)&&v.length===7?v.map(x=>x?1:0):null;
-  const files={};for(const k in o.files||{})if(FKEY.test(k)&&typeof o.files[k]==='string'&&(k==='voice'?/^data:audio\//:/^data:image\//).test(o.files[k]))files[k]=o.files[k];
+  const files={};for(const k in o.files||{})if(FKEY.test(k)&&typeof o.files[k]==='string'&&(k==='voice'||/^(nt|wa|pa)\./.test(k)?/^data:audio\//:/^data:image\//).test(o.files[k]))files[k]=o.files[k];
   const S1=[];arr(q.slots).forEach(s=>{const d=ds(s.days);if(S1.length<6&&ID.test(s.id)&&TM.test(s.tm)&&d&&!S1.some(x=>x.id===s.id)){const z={id:s.id,tm:s.tm,days:d,since:num(s.since),note:str(s.note,120)};if(s.name)z.name=str(s.name,20);S1.push(z)}});
   if(!S1.length||S1.length<arr(q.slots).length)throw 0;
   const al={};for(const k in DEF.al)al[k]=q.al&&q.al[k]?1:0;if(!files.voice)al.own=0;const F=q.fill||{};
@@ -811,19 +928,26 @@ function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q
   const LM=v=>Array.isArray(v)&&v.length===4?v.map(x=>Math.max(0,Math.min(720,num(x)))):[0,0,0,0];set1.ms=DEF.ms.map(d=>{const x=arr(q.ms).find(y=>y.id===d.id);if(!x)return JSON.parse(JSON.stringify(d));const tm=(Array.isArray(x.tms)?x.tms:[]).filter(v=>TM.test(v)).slice(0,4);return{id:d.id,on:x.on?1:0,...(d.u?{u:one(x.u,Object.keys(MK[d.id].F[0].u),d.u)}:{}),tms:Array.isArray(x.tms)?tm:[...d.tms],days:ds(x.days)||[...d.days],two:x.two?1:0,lim:LM(x.lim),note:str(x.note,400),since:num(x.since)}});
   const mg=arr(o.ms).filter(e=>Object.hasOwn(MK,e.k)&&num(e.at)>0).map(e=>{const F=MK[e.k].F,z={k:e.k,at:e.at},U=F[0].u;if(U&&!Object.hasOwn(U,e.u)&&!files[e.ph])return null;F.forEach(x=>{if(x.ch){if(x.ch.includes(e[x.k]))z[x.k]=e[x.k]}else if(num(e[x.k])>0&&(!x.u||Object.hasOwn(x.u,e.u)))z[x.k]=+e[x.k].toFixed(x.u?x.u[e.u].d:0)});const full=F.every(x=>x.opt||z[x.k]);
     if(!full)F.forEach(x=>delete z[x.k]);else if(U)z.u=e.u;if(files[e.ph])z.ph=e.ph;return full||z.ph?z:null}).filter(Boolean).slice(-6000).sort((a,b)=>a.at-b.at);
+  set1.nt=q.nt?1:0;set1.wh=q.wh?1:0;set1.pp=q.pp?1:0;const own=(v,n)=>arr(v).filter((x,i,z)=>ID.test(x.id)&&z.findIndex(y=>y.id===x.id)===i).slice(-n);
+  set1.men=own(q.men,12).filter(x=>str(x.n,30)).map(x=>({id:x.id,n:str(x.n,30),w:str(x.w,40),ab:str(x.ab,160),p:str(x.p,30),ph:files['pp.'+x.id]?1:0,au:files['pa.'+x.id]?1:0}));
+  const ng=own(o.nt,500).filter(n=>num(n.at)>0&&(n.dn||str(n.tx,200)||files['nt.'+n.id])).map(n=>({id:n.id,at:n.at,i:Object.hasOwn(NK,n.i)?n.i:'',sig:num(n.sig),...(str(n.tx,200)?{tx:str(n.tx,200)}:{}),...(num(n.dn)?{dn:n.dn}:{}),...(n.nn?{nn:1}:{}),...(files['nt.'+n.id]?{}:{x:1})}));
+  const wg=own(o.wh,200).filter(x=>str(x.t,40)&&num(x.at)>0).map(x=>({id:x.id,i:str(x.i,8)||'📦',t:str(x.t,40),pl:str(x.pl,80),at:x.at,...(num(x.ck)?{ck:x.ck}:{}),ph:files['wh.'+x.id]?1:0,au:files['wa.'+x.id]?1:0}));
   const lg={};for(const k in o.log||{})if(DK.test(k)&&o.log[k]&&typeof o.log[k]==='object'){const z=lg[k]={};for(const id in o.log[k]){const v=o.log[k][id];if(id==='_p')z._p=arr(v).filter(p=>ID.test(p.id)&&TM.test(p.tm)).map(p=>({id:p.id,tm:p.tm,...(p.name?{name:str(p.name,20)}:{})}));else if(ID.test(id)&&v&&['ok','empty','no','left','late'].includes(v.s))z[id]={s:v.s,at:num(v.at),...(v.s==='no'&&v.sk?{sk:1}:{})}}}
   const dg={};for(const k in o.day||{})if(DK.test(k)){const a=arr(o.day[k]).filter(e=>ID.test(e.k)&&TM.test(e.tm)).map(e=>({k:e.k,tm:e.tm,...(num(e.at)?{at:e.at}:{}),...(str(e.t,40)?{t:str(e.t,40),i:str(e.i,8)||'⭐'}:{}),...(files[e.ph]?{ph:e.ph}:{})}));if(a.length)dg[k]=a}
-  const dt=new Date(o.date);return{set:set1,log:lg,day:dg,ms:mg,files,date:isNaN(dt)?null:dt}}
+  const dt=new Date(o.date);return{set:set1,log:lg,day:dg,ms:mg,nt:ng,wh:wg,files,date:isNaN(dt)?null:dt}}
 function backupAsk(o){const t=L(),b=t.bk;modal(h('h2','ttl','📂 '+b.load+'?'),o.date?h('p','ct hic',b.from+' '+dd(o.date)+' '+o.date.getFullYear()+', '+hm(o.date)):null,h('p','note',o.set.uid&&o.set.uid===set.uid?b.same:b.other),h('p','note hic',b.box),
   Object.assign(B('big go','✓ '+b.yes,()=>backupApply(o)),{id:'bYes'}),B('quiet',t.cancel,closeModal))}
 // Копия с этого же телефона: отметки здесь новее, их не трогаем, из копии берём только недостающие дни. Другой телефон — всё из копии.
 // askTo: приёмы до этой минуты без отметки — «посмотрите в таблетницу», а не «пора»: после копии их могли выпить
 async function backupApply(o){const t=L(),same=!!o.set.uid&&o.set.uid===set.uid;closeModal();
+  // «Не забыть» и вещи человек записывает сам: на своём телефоне новее то, что в нём. Прошедшие сигналы из копии не звонят
+  const F={...o.files},N1=o.nt.filter(n=>!same||!ntOf(n.id)).map(n=>n.sig&&n.sig<Date.now()?{...n,sig:0}:n),W1=o.wh.filter(x=>{const z=same&&whOf(x.id);return!z||x.at>z.at});for(const k in F){const d=k.slice(3);if(/^nt\./.test(k)&&!N1.some(n=>n.id===d)||/^w[ha]\./.test(k)&&!W1.some(x=>x.id===d))delete F[k]}
   try{const d=await DB.open();await new Promise((ok,no)=>{const x=d.transaction('f','readwrite'),s=x.objectStore('f');x.oncomplete=ok;x.onerror=x.onabort=()=>no(x.error);
-      const put=()=>{for(const k in o.files)s.put(o.files[k],k)};if(!same){s.clear();put()}else{const q=s.getAllKeys();q.onsuccess=()=>{q.result.forEach(k=>{if(k==='voice'||/^(ph|th)\./.test(k))s.delete(k)});put()}}});
+      const put=()=>{for(const k in F)s.put(F[k],k)};if(!same){s.clear();put()}else{const q=s.getAllKeys();q.onsuccess=()=>{q.result.forEach(k=>{if(k==='voice'||/^(ph|th|pp|pa)\./.test(k)||/^w[ha]\./.test(k)&&W1.some(x=>x.id===k.slice(3)))s.delete(k)});put()}}});
     if(same){log={...o.log,...log};dlog={...o.day,...dlog};mlog=[...mlog,...o.ms.filter(e=>!mlog.some(x=>x.at===e.at&&x.k===e.k))].sort((a,b)=>a.at-b.at)}else{log=o.log;dlog=o.day;mlog=o.ms;snz={}}
+    notes=same?[...notes,...N1]:N1;where=same?[...where.filter(x=>!W1.some(y=>y.id===x.id)),...W1]:W1;
     set=o.set;if(!same)set.uid=newUid();set.askTo=Date.now();
-    if(!(LS.set('set',set)&&LS.set('log',log)&&LS.set('day',dlog)&&LS.set('ms',mlog)&&LS.set('snz',snz)))throw 0;
+    if(!(LS.set('set',set)&&LS.set('log',log)&&LS.set('day',dlog)&&LS.set('ms',mlog)&&LS.set('nt',notes)&&LS.set('wh',where)&&LS.set('snz',snz)))throw 0;
     LS.set('wiz',1);rung='';LS.set('rung','');prune();snap();applyView();
     if(window.NATIVE&&o.files.voice)await NATIVE.plugin.saveVoice({data:o.files.voice.split(',')[1]}).catch(()=>{});
     sync();go(window.NATIVE&&set.pillsOn?'s_c':'main');if(window.NATIVE)chk();toast('✓ '+L().bk.ok,6000)}catch(_){toast(t.bk.fail,6000)}}
@@ -833,11 +957,12 @@ async function backupApply(o){const t=L(),same=!!o.set.uid&&o.set.uid===set.uid;
    нажатия мимо окна гасятся. Напоминание важнее: go() закрывает обучение, а при неотмеченных таблетках оно не предлагается. */
 const TOURS={main:['.day','.tile','#markB','#wasB','#bar','#gear','#helpB'],rem:['.ttl','.box','#taken','#snzB','#skipB'],pills:['.card','.box','#weekB'],mark:['#msT','#lists','#acts'],day:['.tabs','.evl','#markB'],
   set:['[data-g=med]','[data-g=rem]','[data-g=do]','[data-g=kin]','[data-g=view]','[data-g=app]','#closeW'],s_p:['.g3','.grid','.grid .on','#pDone'],s_m:['#snLim','#lateC','#skpC','#mNote'],s_a:['.opt','button.opt','#tryB'],s_l:['.opt','#aAdd','.lopt'],s_tk:['.opt','#tAdd'],s_c:['button.opt','#autoB','#testB'],s_d:['#bSave','#bLoad'],s_w:['.card','#wAdd','#wBg'],
-  s_ms:['[data-m=bp]','[data-m=tm]','#msTry','#snLim'],s_mk:['#msOnB','#msT0','.wk','#msL0','#msNote','#msSave'],msi:['#main .ttl','.mon','.keys','#msNext','#msPh'],ms:['.card','#msPut','#msHist'],msh:['.tabs','.avg','.chart','.evl','#msSend','#msPrint']};
+  s_ms:['[data-m=bp]','[data-m=tm]','#msTry','#snLim'],s_mk:['#msOnB','#msT0','.wk','#msL0','#msNote','#msSave'],msi:['#main .ttl','.mon','.keys','#msNext','#msPh'],ms:['.card','#msPut','#msHist'],msh:['.tabs','.avg','.chart','.evl','#msSend','#msPrint'],
+  nrec:['#recM','#nOk','#nNo'],note:['#nPlay','#nDone','#nLater','#nDrop'],wh:['#whAdd'],pp:['#main>*'],s_pp:['#onB','#ppAdd']};
 let TOUR=null,tourT=null;
-const tourName=s=>s==='main'?L().homeS:s==='rem'?L().tourRem:s==='pills'?L().noPillsTour:s==='day'?L().myday:s==='mark'?L().mk.t:s==='set'?L().settings:L().ms.les[s]||L()[s];
+const tourName=s=>s==='main'?L().homeS:s==='rem'?L().tourRem:s==='pills'?L().noPillsTour:s==='day'?L().myday:s==='mark'?L().mk.t:s==='set'?L().settings:L().les2[s]||L().ms.les[s]||L()[s];
 // Уроки измерений: пробная запись не сохраняется; история без своих данных — на примере, его нельзя отправить. b — вернуться в список уроков, но не в ⚙️ мимо удержания
-const msD=()=>msCur||(msOn()[0]||set.ms[0]).id,lesArg=s=>{const b=scr==='s_t'||scr==='s_ms'?{b:scr}:{};return s==='rem'?{demo:1}:s==='msi'?{id:msD(),demo:1,...b}:s==='msh'?{id:msD(),...(mlog.filter(e=>e.k===msD()&&msHas(e)&&e.at>=+day(new Date(),-6)).length>1?{}:{demo:1}),...b}:s==='ms'||s==='s_mk'?{id:msD(),...(s==='ms'?b:{})}:{}};
+const msD=()=>msCur||(msOn()[0]||set.ms[0]).id,lesArg=s=>{const b=scr==='s_t'||scr==='s_ms'?{b:scr}:{};return s==='rem'?{demo:1}:s==='nrec'||s==='note'?{demo:1,...(scr==='s_t'||scr==='s_n'?{b:scr}:{})}:s==='wh'||s==='pp'?b:s==='msi'?{id:msD(),demo:1,...b}:s==='msh'?{id:msD(),...(mlog.filter(e=>e.k===msD()&&msHas(e)&&e.at>=+day(new Date(),-6)).length>1?{}:{demo:1}),...b}:s==='ms'||s==='s_mk'?{id:msD(),...(s==='ms'?b:{})}:{}};
 const tvis=e=>{if(!e||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();return r.width>2&&r.height>2},tq=q=>[...document.querySelectorAll(q)].find(tvis);
 const tourSeen=s=>{const o=LS.get('tour',{});o[s]=1;LS.set('tour',o)};
 function tourUI(){const o=h('div'),b=h('div');o.id='tourHole';b.id='tourBox';b.setAttribute('role','dialog');document.body.append(o,b);return b}
@@ -856,9 +981,9 @@ function tourEnd(){if(!TOUR)return false;cancelAnimationFrame(TOUR.raf);TOUR=nul
 addEventListener('click',e=>{if(TOUR&&!e.target.closest('#tourBox')){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('pointerdown',e=>{if(TOUR&&!e.target.closest('#tourBox'))e.stopPropagation()},true);
 const urgent=()=>items().some(x=>['due','late','ask','left'].includes(x.st))||msDue().length>0;
-function tourSchedule(){clearTimeout(tourT);const s=scr;if(!set.tour||!TOURS[s]||s==='rem'||s==='msi'||arg.demo)return;tourT=setTimeout(()=>{if(scr!==s||TOUR||document.hidden||!$('#modal').hidden||urgent()||LS.get('tour',{})[s])return;tourOffer(s)},900)}
+function tourSchedule(){clearTimeout(tourT);const s=scr;if(!set.tour||!TOURS[s]||['rem','msi','nrec','note'].includes(s)||arg.demo)return;tourT=setTimeout(()=>{if(scr!==s||TOUR||document.hidden||!$('#modal').hidden||urgent()||LS.get('tour',{})[s])return;tourOffer(s)},900)}
 function lesson(s){tourSeen(s);go(s,lesArg(s));tourStart(s)}
-S.s_t=m=>{const t=L();head(t.s_t,{win:1});m.append(h('p','note',t.trN));Object.keys(TOURS).forEach(s=>{if((s==='s_c'||s==='s_w')&&!window.NATIVE||s==='pills'&&!set.pillsOn||s==='ms'||s==='s_ms')return;const e=opt('🎓',tourName(s),'',null,()=>lesson(s));e.dataset.l=s;m.append(e)});
+S.s_t=m=>{const t=L();head(t.s_t,{win:1});m.append(h('p','note',t.trN));Object.keys(TOURS).forEach(s=>{if((s==='s_c'||s==='s_w')&&!window.NATIVE||s==='pills'&&!set.pillsOn||s==='ms'||s==='s_ms'||/^(nrec|note)$/.test(s)&&!set.nt||s==='wh'&&!set.wh||s==='pp'&&!set.pp||s==='s_pp'&&!set.pp)return;const e=opt('🎓',tourName(s),'',null,()=>lesson(s));e.dataset.l=s;m.append(e)});
   m.append(opt('🎓',t.trOffer,'',!!set.tour,()=>{set.tour=!set.tour;save();render()}),B('','🔄 '+t.trAgain,()=>{LS.set('tour',{});set.tour=true;save();render();toast('✓ '+t.trAgainOk)}))};
 
 /* ======================= 🔄 Обновление (только APK) ======================= */
@@ -884,20 +1009,22 @@ function fitWords(){const pr=h('i');pr.style.cssText='position:absolute;font-siz
   a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<60&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=(z-1)/fz+'px'}})}
 let sig='',rung=LS.get('rung',''),evRung=LS.get('evRung',{});
 function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
-  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id+post(z.k,z.id)).join()+I.map(x=>post(x.k,x.s.id)).join();const u=$('#snzB');if(u&&u.up)u.up();
+  const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id+post(z.k,z.id)).join()+I.map(x=>post(x.k,x.s.id)).join()+(scr==='main'||scr==='nts'?ntOpen().map(n=>n.id+ntDue(n)+wAt(n.at)).join():'');const u=$('#snzB');if(u&&u.up)u.up();
   // Пора: открыть напоминание самому. Каждый повтор — один раз; до отложенного времени не мешать
   const d=I.find(x=>x.st==='due'&&!post(x.k,x.s.id));
   if(d){const id=d.k+'|'+d.s.id,z=snz[id]||0,i=Math.floor((Date.now()-(z||at(d.k,d.s.tm)))/(10*MIN)),q=id+'|'+Math.min((z?Math.min(set.rep,2):set.rep)-1,i)+(z?'z'+z:'');
-    if(q!==rung&&Date.now()>=z&&!isSet(scr)&&document.visibilityState==='visible'){rung=q;LS.set('rung',q);sig=g;go('rem',{k:d.k,id:d.s.id});if(!window.NATIVE)webAlert(sayTxt);return}}
+    if(q!==rung&&Date.now()>=z&&!isSet(scr)&&document.visibilityState==='visible'){rung=q;LS.set('rung',q);sig=g;go('rem',{k:d.k,id:d.s.id});if(!window.NATIVE)webAlert(sayTxt,1);return}}
   // Скоро дело: таблетки важнее, начатое действие не прерываем
-  if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd'].includes(scr)&&document.visibilityState==='visible'){const v=[...msDue().map(z=>({k:z.k,e:{id:z.id},ms:1})),...evSoon()].find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});
+  if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd','nrec','nsave','note','whe'].includes(scr)&&document.visibilityState==='visible'){const v=[...msDue().map(z=>({k:z.k,e:{id:z.id},ms:1})),...evSoon()].find(x=>{const q=x.k+'|'+x.e.id,z=snz[q]||0;return Date.now()>=z&&evRung[q]!==z+1});
     if(v){const q=v.k+'|'+v.e.id;evRung={[q]:(snz[q]||0)+1,...Object.fromEntries(Object.entries(evRung).filter(([x])=>x!==q&&x>=key(day(n,-1))))};LS.set('evRung',evRung);sig=g;go(v.ms?'msr':'evr',{k:v.k,id:v.e.id});if(!window.NATIVE)webAlert(sayTxt);return}}
-  if(g!==sig){sig=g;if(['main','pills','rem','ask','left','mark','act','list','evr'].includes(scr)&&!arg.demo)render()}}
+  // «Не забыть» с сигналом: открыть запись один раз, дальше она просто остаётся на главном
+  if(!d&&!isSet(scr)&&!['rem','ask','left','done','act','list','evr','msr','msi','msd','nrec','nsave','note','whe'].includes(scr)&&$('#modal').hidden&&document.visibilityState==='visible'){const q=ntOpen().find(q=>ntDue(q)&&!q.rg);if(q){sig=g;go('note',{id:q.id});if(!window.NATIVE)webAlert(sayTxt);return}}
+  if(g!==sig){sig=g;if(['main','nts','pills','rem','ask','left','mark','act','list','evr'].includes(scr)&&!arg.demo)render()}}
 function wake(){if(document.visibilityState!=='visible')return;if(window.NATIVE){NATIVE.plugin.pending().then(e=>e&&e.kind&&onAlarm(e)).catch(()=>{});chk();if(scr==='s_w')wdg();if(set.updAuto)updCheck(false)}applyView();tick()}
 prune();applyView();if(!set.ready&&!LS.get('wiz',0))go('wiz');else{render();tourSchedule()}sync();wake();setInterval(tick,5000);
-document.addEventListener('visibilitychange',wake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&RC&&RC.note&&RC.t0)recOff();wake()});
 // Любое касание экрана напоминания останавливает сигнал
-document.addEventListener('pointerdown',()=>{if(['rem','ask','evr','msr'].includes(scr))hush()},true);
+document.addEventListener('pointerdown',e=>{if(['rem','ask','evr','msr'].includes(scr)||scr==='note'&&!e.target.closest('#nPlay'))hush()},true);
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyView);
 addEventListener('resize',()=>{if(!isSet(scr))render();else fitWords()});
 if(window.NATIVE)NATIVE.plugin.addListener('alarm',()=>wake());

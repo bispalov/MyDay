@@ -78,6 +78,12 @@ public class PlanTest {
         h = Plan.next(p, NO, NZ, h.at); eq(h, at(2026, 12, 31, 8, 0), "ev", "msbp0800"); assertEquals("P", h.title);
         eq(Plan.next(p, new JSONArray("['2026-12-31|d','2026-12-31|m']"), NZ, h.at), at(2026, 12, 31, 19, 30), "ev", "msbp1930");
     }
+    @Test public void noteOnce() throws Exception {
+        JSONObject p = plan(3).put("evs", new JSONArray("[{id:'ntabc',tm:'18:00',al:0,date:'2026-12-31',days:[0,0,0,0,0,0,0],t:'N',b:'L'}]"));
+        JSONArray m = new JSONArray("['2026-12-31|m','2026-12-31|d']");
+        Plan.Hit h = Plan.next(p, m, NZ, at(2026, 12, 31, 15, 0)); eq(h, at(2026, 12, 31, 18, 0), "ev", "ntabc"); assertEquals("N", h.title);
+        eq(Plan.next(p, m, NZ, h.at), at(2027, 1, 1, 8, 0), "slot", "m");   // «Не забути» сигналить один раз
+    }
     @Test public void postponed() throws Exception {
         JSONObject z = new JSONObject().put("2026-12-31|m", at(2026, 12, 31, 9, 0));   // з 8:00 на 9:00
         Plan.Hit h = Plan.next(plan(3), NO, z, at(2026, 12, 31, 8, 1)); eq(h, at(2026, 12, 31, 9, 0), "slot", "m");   // до 9:00 тиша
