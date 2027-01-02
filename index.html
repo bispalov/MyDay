@@ -172,7 +172,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=29,GH='bispalov/MyDay';
+const APP_VERSION=30,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -720,8 +720,11 @@ const LEX={};
 function lexLoad(l){if(LEX[l])return;LEX[l]=[];fetch('lex/'+l+'.txt').then(r=>r.ok?r.text():Promise.reject()).then(x=>{const o=[],u=new Set();for(const s of x.replace(/^\uFEFF/,'').split('\n')){const w=nrm(s.split(/\s/)[0]);if(w&&/^[\p{L}'-]+$/u.test(w)&&!u.has(w)&&!BAD[l].test(w)){u.add(w);o.push(w);if(o.length>=20000)break}}LEX[l]=o;if(scr==='kb')kbUp()}).catch(()=>{delete LEX[l]})}
 // Бытовые слова: свои плитки близкого, готовые слова, список h
 function homeW(){const W=WORDS[set.lang],o=new Map(),add=x=>x.split(/[\s,:.]+/).forEach(w=>{const n=nrm(w);if(n.length>1&&!o.has(n))o.set(n,w.toLowerCase().replace(/'/g,'’'))});set.wd.forEach(x=>add(x.t));set.pls.forEach(x=>add(plN(x)));W.h.split(' ').forEach(add);['buy','call','go','say','pl'].forEach(k=>W[k].forEach(x=>add(x[1])));return o}
-const twGet=()=>{const o=LS.get('tw.'+set.lang,{});return{w:o&&o.w||{},b:o&&o.b||{}}};
-function kbLearn(x){const a=toks(x),o=twGet(),cut=(m,n)=>{const e=Object.entries(m);return e.length<=n?m:Object.fromEntries(e.sort((x,y)=>y[1]-x[1]).slice(0,n))};a.forEach((w,i)=>{o.w[w]=(o.w[w]||0)+1;if(i){const k=a[i-1]+' '+w;o.b[k]=(o.b[k]||0)+1}});LS.set('tw.'+set.lang,{w:cut(o.w,1500),b:cut(o.b,2500)})}
+const twGet=()=>{const o=LS.get('tw.'+set.lang,{});return{w:o&&o.w||{},b:o&&o.b||{},c:o&&o.c||{}}};
+function kbLearn(x){const a=toks(x),o=twGet(),cut=(m,n)=>{const e=Object.entries(m);return e.length<=n?m:Object.fromEntries(e.sort((x,y)=>y[1]-x[1]).slice(0,n))};a.forEach((w,i)=>{o.w[w]=(o.w[w]||0)+1;if(i){const k=a[i-1]+' '+w;o.b[k]=(o.b[k]||0)+1}});
+  // Слово с большой буквы не в начале фразы — имя: дальше и подсказывать его с большой
+  for(const r of x.matchAll(/[\p{L}'’ʼ-]+/gu)){const b=x.slice(0,r.index),n=nrm(r[0]);if(!b.trim()||/[.!?]\s*$/.test(b))continue;if(/^\p{Lu}/u.test(r[0]))o.c[n]=1;else delete o.c[n]}
+  LS.set('tw.'+set.lang,{w:cut(o.w,1500),b:cut(o.b,2500),c:cut(o.c,500)})}
 // Расстояние с перестановкой соседних букв: «молкоо», «апетка»
 function dl(a,b){const d=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
 const kbCtx=x=>{const r=/([\p{L}'’ʼ-]*)$/u.exec(x)[1],b=x.slice(0,x.length-r.length);return{raw:r,pre:nrm(r),b,start:!b.trim()||/[.!?]\s*$/.test(b)}};
@@ -735,26 +738,28 @@ function kbSug(x,src){const W=WORDS[set.lang],{pre,b,start}=kbCtx(x),H=homeW(),U
   const R=[...S_.entries()].sort((a,c)=>c[1]-a[1]).slice(0,3).map(z=>z[0]);
   // Буква пропущена, лишняя или переставлена
   if(R.length<3&&pre.length>=3){const F=[],X=LEX[set.lang]||[],see=(w,r)=>{if(w===pre||w.length<3||R.includes(w)||Math.abs(w.length-pre.length)>6)return;const d=Math.min(dl(pre,w.slice(0,pre.length)),dl(pre,w.slice(0,pre.length+1)),dl(pre,w.slice(0,pre.length-1)));if(d<=(pre.length>5?2:1))F.push([w,d*10+(w[0]===pre[0]?0:6)+Math.abs(w.length-pre.length)/3+r])};H.forEach((_,w)=>see(w,0));for(let j=0;j<Math.min(6000,X.length);j++)see(X[j],4+j/1500);F.sort((a,c)=>a[1]-c[1]);for(const [w] of F)if(R.length<3&&!R.includes(w))R.push(w)}
-  return R.map(w=>N.get(w)||H.get(w)||latCap(w).replace(/'/g,'’'))}
+  return R.map(w=>N.get(w)||(U.c[w]?cap(w.replace(/'/g,'’')):H.get(w)||latCap(w).replace(/'/g,'’')))}
+// «Аа» (arg.up) — одна следующая буква заглавная, потом само выключается; начало фразы — заглавное и без неё
+const kbBig=C=>!C.start&&(C.raw?/^\p{Lu}/u.test(C.raw):!!arg.up);
 function kbSet(x){const A=arg;A.t=x.slice(0,A.max);kbUp()}
-function kbKey(c){const A=arg,x=A.t,C=kbCtx(x);A.u=null;if(A.lat){if(c==='.'&&/[a-z]$/i.test(x)){kbSet(x+c);return}if(/^[a-z]$/.test(c)){kbSet(x+(!x||/[\s-]$/.test(x)?c.toUpperCase():c));return}if(/^[ ,?!]$/.test(c)){A.lat=0;render()}}if(/[,.?!]/.test(c)){if(x.trim())kbSet(x.trimEnd()+c+' ');return}if(c===' '){if(x&&!/\s$/.test(x))kbSet(x+' ');return}kbSet(x+(C.start&&!C.raw?c.toLocaleUpperCase(set.lang):c))}
+function kbKey(c){const A=arg,x=A.t,C=kbCtx(x);A.u=null;if(A.up&&/^\p{L}$/u.test(c)){A.up=0;kbSet(x+c.toLocaleUpperCase(A.lat?'en':set.lang));render();return}if(A.lat){if(c==='.'&&/[a-z]$/i.test(x)){kbSet(x+c);return}if(/^[a-z]$/.test(c)){kbSet(x+(!x||/[\s-]$/.test(x)?c.toUpperCase():c));return}if(/^[ ,?!]$/.test(c)){A.lat=0;render()}}if(/[,.?!]/.test(c)){if(x.trim())kbSet(x.trimEnd()+c+' ');return}if(c===' '){if(x&&!/\s$/.test(x))kbSet(x+' ');return}kbSet(x+(C.start&&!C.raw?c.toLocaleUpperCase(set.lang):c))}
 // Сразу после подсказки ⌫ убирает всё подставленное слово, а не одну букву
 function kbBack(){const A=arg;if(A.u!=null){const u=A.u;A.u=null;kbSet(u);return}kbSet([...A.t].slice(0,-1).join(''))}
-function kbPick(w){const A=arg,x=A.t,C=kbCtx(x),u=x;kbSet(C.b+(C.b&&!/\s$/.test(C.b)?' ':'')+(C.start?cap(w):w)+' ');if(A.lat)kbLat(0);A.u=u;const e=$('#kbF');if(e.tagName==='TEXTAREA'){e.focus()}}
+function kbPick(w){const A=arg,x=A.t,C=kbCtx(x),u=x;kbSet(C.b+(C.b&&!/\s$/.test(C.b)?' ':'')+(C.start||kbBig(C)?cap(w):w)+' ');if(A.up){A.up=0;render()}if(A.lat)kbLat(0);A.u=u;const e=$('#kbF');if(e.tagName==='TEXTAREA'){e.focus()}}
 function kbUp(){const A=arg,f_=$('#kbF'),s=$('#kbS');if(!f_||!s)return;if(f_.tagName==='TEXTAREA'){if(f_.value!==A.t)f_.value=A.t}else{f_.replaceChildren(A.t?document.createTextNode(A.t):h('span','mut',A.ph||L().kb.ph),A.t?h('span','caret'):'');f_.scrollTop=f_.scrollHeight}
-  const G=kbSug(A.t,A.src);[...s.children].forEach((b,i)=>{const w=G[i];b.textContent=w||'';b.style.visibility=w?'':'hidden';b.style.fontSize='';if(w){let z=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth&&z>11)b.style.fontSize=--z+'px'}});$('#kbOk').classList.toggle('off',!A.t.trim())}
+  const up=kbBig(kbCtx(A.t)),G=kbSug(A.t,A.src).map(w=>up?cap(w):w);[...s.children].forEach((b,i)=>{const w=G[i];b.textContent=w||'';b.style.visibility=w?'':'hidden';b.style.fontSize='';if(w){let z=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth&&z>11)b.style.fontSize=--z+'px'}});$('#kbOk').classList.toggle('off',!A.t.trim())}
 // Размер букв: около 0,6 высоты клавиши, но буква целиком внутри (DESIGN.md)
 function kbFit(){const b=[...document.querySelectorAll('.kb .k')].filter(x=>x.clientWidth);if(!b.length)return;b.forEach(x=>x.style.fontSize='100px');const M=b.map(x=>{const r=document.createRange();r.selectNodeContents(x);const q=r.getBoundingClientRect();return{x,w:q.width/100,h:q.height/100,W:x.clientWidth-2,H:x.clientHeight}}),o=M.map(z=>z.W/z.w).sort((a,c)=>a-c),H=M[0].H,z0=Math.min(H*.6/Math.max(1,M[0].h/1.17),o[Math.floor(o.length*.2)]);M.forEach(z=>z.x.style.fontSize=Math.max(9,Math.floor(Math.min(z0,z.W/z.w)*2)/2)+'px')}
 S.kb=m=>{const t=L(),q=t.kb,A=arg,sys=set.kbl==='sys';if(!A.ok&&!A.demo){go('main');return}
   if(!A.on){A.on=1;A.t=A.t||'';if(KBD&&KBD.src===A.src&&Date.now()-KBD.at<15*MIN)A.t=KBD.t;KBD=null;lexLoad(set.lang)}
   head(A.title||ntI()+' '+t.nt.t);sayTxt='';const fl=sys?h('textarea','kbf'):h('div','kbf');fl.id='kbF';if(sys){fl.maxLength=A.max;fl.placeholder=A.ph||q.ph;fl.oninput=()=>{A.t=fl.value;A.u=null;kbUp()}}else{fl.setAttribute('role','textbox');fl.setAttribute('aria-label',A.ph||q.ph)}
   const s=h('div','kbs',...[0,1,2].map(()=>{const b=B('sel','',()=>kbPick(b.textContent));return b}));s.id='kbS';m.append(fl,s);
-  if(!sys){const lat=!!A.lat&&latOn(),K=c=>{const b=B('k'+(lat&&/[a-z-]/.test(c)&&!A.num?' lat':''),c,()=>kbKey(c));b.dataset.c=c;return b},k=h('div','kb ks'+set.kbs),row=(...x)=>h('div','kbr',...x);k.id='kbK';if(latOn()){const n=h('div','kbn',lat?q.lat:'');n.id='kbN';n.setAttribute('role','status');k.append(n)}
-    if(A.num)NUMS.forEach(r=>k.append(row(...[...r].map(K))));else if(set.kbl==='qw')QWE[lat?'en':set.lang].forEach(r=>k.append(row(...[...lat?r.replace('’','-'):r].map(K))));
+  if(!sys){const lat=!!A.lat&&latOn(),K=c=>{const b=B('k'+(lat&&/[a-z-]/.test(c)&&!A.num?' lat':''),A.up?c.toLocaleUpperCase(lat?'en':set.lang):c,()=>kbKey(c));b.dataset.c=c;return b},k=h('div','kb ks'+set.kbs),sh=()=>{const b=B('kw'+(A.up?' sel':''),lat||set.lang==='en'?'Aa':'Аа',()=>{A.up=A.up?0:1;render()},q.up);b.id='kbUpB';b.setAttribute('aria-pressed',!!A.up);if(A.num)b.style.visibility='hidden';return b},row=(...x)=>h('div','kbr',...x);k.id='kbK';if(latOn()){const n=h('div','kbn',lat?q.lat:'');n.id='kbN';n.setAttribute('role','status');k.append(n)}
+    if(A.num)NUMS.forEach(r=>k.append(row(...[...r].map(K))));else if(set.kbl==='qw')QWE[lat?'en':set.lang].forEach((r,i)=>k.append(row(i===2?sh():'',...[...lat?r.replace('’','-'):r].map(K))));
     const sp=B('ksp','␣ '+q.space,()=>kbKey(' '),q.space),bk=B('kw','⌫',kbBack,q.back),abc=!A.num&&set.kbl!=='qw';bk.id='kbB';sp.id='kbSp';
     // По алфавиту ⌫ занимает остаток последнего ряда: там её легче найти, и она крупнее
     if(abc){const L_=[...lat?LAT:ABC[set.lang]],n=(set.kbs===2||innerWidth<300?6:7)-(lat?1:0),g=h('div','kbg',...L_.map(K),bk);g.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';bk.style.gridColumn='span '+(n-L_.length%n);k.append(g)}
-    k.append(row(B('kw',A.num?(lat||set.lang==='en'?'ABC':'АБВ'):'123',()=>{A.num=!A.num;render()}),latOn()?Object.assign(B('kw',lat?'АБВ':'ABC',()=>kbLat(!lat),lat?q.own:q.lat),{id:'kbL'}):'',sp,K(','),K('.'),abc?'':bk));m.append(k)}
+    k.append(row(B('kw',A.num?(lat||set.lang==='en'?'ABC':'АБВ'):'123',()=>{A.num=!A.num;A.up=0;render()}),abc||A.num&&set.kbl!=='qw'?sh():'',latOn()?Object.assign(B('kw',lat?'АБВ':'ABC',()=>kbLat(!lat),lat?q.own:q.lat),{id:'kbL'}):'',sp,K(','),K('.'),abc?'':bk));m.append(k)}
   m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.done,()=>{const x=A.t.trim().replace(/\s+/g,' ').replace(/,$/,'');if(A.demo){go(A.b||'main');return}if(!x){toast(t.nt.txNo);return}A.end=1;kbLearn(x);A.ok(x)}),{id:'kbOk'}),Object.assign(B('quiet',(A.src==='nt'&&!A.t0?'✕ '+t.nt.no:'↩ '+q.no),()=>{A.end=1;if(A.demo)go(A.b||'main');else A.no()}),{id:'kbNo'}));kbUp();kbFit()};
 document.addEventListener('keydown',e=>{if(scr!=='kb'||set.kbl==='sys'||arg.demo||!$('#modal').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest&&e.target.closest('button')&&/^(Enter| )$/.test(e.key))return;if(e.key==='Backspace')kbBack();else if([...e.key].length===1)kbKey(e.key==="'"?'’':e.key);else return;e.preventDefault()});
 /* ---- 🧩 Готовые слова ---- */
