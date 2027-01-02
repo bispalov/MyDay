@@ -122,6 +122,13 @@ public class MyDayNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Екран не гасне ще ms мілісекунд; 0 — як вирішить телефон. */
+    @PluginMethod
+    public void awake(PluginCall call) {
+        final long ms = call.getInt("ms", 0);
+        getActivity().runOnUiThread(() -> { ((MainActivity) getActivity()).hold(ms); call.resolve(); });
+    }
+
     @PluginMethod
     public void stopAlert(PluginCall call) { AlertService.stop(getContext()); call.resolve(); }
 

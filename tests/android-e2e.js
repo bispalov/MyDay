@@ -62,6 +62,10 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   // «Починаю»: тиша, потім один м’який сигнал із погашеним екраном, який змовкає сам
   const svc = () => /ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK));
   await ev('document.querySelector("#goB").click()'); await wait(1500); log(!svc() && await ev('!!document.querySelector(".cnt")'), 'started: silent countdown');
+  // екран не гасне довше за дві хвилини після сигналу, а без «начато» гасне за своїм часом
+  { const so = sh('settings get system screen_off_timeout').trim(); sh('svc power stayon false'); sh('settings put system screen_off_timeout 15000');
+    await ev('(()=>{const g=Object.values(gos)[0];g.r=Date.now()+240000;saveLog()})()'); await wait(150000); const on = awake(); const bk = await ev('JSON.stringify(gos)'); await ev('gos={};saveLog()'); await wait(30000); const dark = !awake();
+    log(on, 'screen stays on during the countdown'); log(dark, 'screen turns off after that'); sh('settings put system screen_off_timeout ' + (+so || 60000)); sh('input keyevent 224'); await wait(1500); await ev('gos=' + bk + ';saveLog()') }
   await ev('(()=>{const g=Object.values(gos)[0];g.a=Date.now();g.r=g.a+45000;saveLog()})()'); ws.close(); sh('input keyevent 3'); await wait(1000); sh('input keyevent 26'); await wait(25000); log(!svc(), 'silent while resting');
   rang = false; for (let i = 0; i < 40 && !rang; i++) { await wait(1500); rang = svc() } log(rang, 'soft signal after the rest'); let quiet = false; for (let i = 0; i < 20 && !quiet; i++) { await wait(1500); quiet = !svc() } log(quiet, 'one round only');
   await connect(); log(await ev('scr') === 'msr' && /Тепер виміряйте/.test(await ev('document.querySelector("#main").innerText')), 'time to measure', await ev('scr')); await ev('document.querySelector("#msPut").click()'); await wait(1500); log(await ev('scr') === 'msi' && !/ServiceRecord.*AlertService/.test(sh('dumpsys activity services ' + PK)), 'typing, silent');

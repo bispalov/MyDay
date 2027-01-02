@@ -172,7 +172,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=24,GH='bispalov/MyDay';
+const APP_VERSION=25,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -203,7 +203,7 @@ set.lists.forEach(l=>{if(l.take==null)l.take=l.id==='out'?1:0});   // до ве�
 if(!set.uid){set.uid=newUid();if(LS.get('set',null))LS.set('set',set)}
 let log=LS.get('log',{}),dlog=LS.get('day',{}),mlog=LS.get('ms',[]),snz=LS.get('snz',{}),gos=LS.get('gos',{}),evd=LS.get('evd',{}),notes=LS.get('nt',[]),where=LS.get('wh',[]);
 const L=()=>T[set.lang],f=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]??''),lc=s=>s.charAt(0).toLowerCase()+s.slice(1),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const save=()=>{LS.set('set',set);sync()},saveLog=()=>{LS.set('log',log);LS.set('snz',snz);LS.set('gos',gos);sync()};
+const save=()=>{LS.set('set',set);sync()},saveLog=()=>{LS.set('log',log);LS.set('snz',snz);LS.set('gos',gos);sync();keepScreen()};
 let toastT;function toast(s,ms=3000){const e=$('#toast');e.textContent=s;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 
 /* ======================= Время и приёмы ======================= */
@@ -273,6 +273,13 @@ const fillDue=()=>{const t=new Date(),k=key(t);return set.pillsOn&&set.fill.on&&
 // Расписание хранит и считает сам модуль Android: напоминания приходят, даже если приложение неделями не открывали
 // Назв прийомів віджету не даємо: у них може бути назва ліків. w, n, ic, s0, left — для віджета (WidgetState.java): тексти, назви, з якого часу діє розклад, відмітки «ще лежать»
 const wLeft=()=>{const k=key(new Date()),o=log[k]||{};return Object.keys(o).filter(id=>id!=='_p'&&['left','late'].includes(o[id].s)).map(id=>k+'|'+id)};
+/* Экран не гаснет, пока человек идёт за таблетками (до g.r), отдыхает и измеряет (до первого «Запишите результат»).
+   Отметка, запись и отмена стирают gos — экран снова гаснет как обычно. В APK — флаг окна (MainActivity.hold), на сайте — Wake Lock */
+let KS=0,KL=null;
+const keepTill=()=>Math.max(0,...Object.entries(gos).map(([i,g])=>/\|ms/.test(i)?goRec(g):g.r).filter(x=>x>Date.now()));
+async function keepScreen(){const z=keepTill();if(window.NATIVE){if(z!==KS){KS=z;NATIVE.plugin.awake({ms:z?z-Date.now():0}).catch(()=>{})}return}
+  if(!navigator.wakeLock)return;if(!z){KS=0;if(KL){const l=KL;KL=null;l.release().catch(()=>{})}return}
+  if(KS||document.visibilityState!=='visible')return;KS=1;try{const l=await navigator.wakeLock.request('screen');l.addEventListener('release',()=>{if(KL===l){KL=null;KS=0}});if(keepTill())KL=l;else{KS=0;l.release()}}catch(_){KS=0}}
 const goPlan=()=>{const o={quiet:{},once:{}},q=L().ms;for(const i in gos){const g=gos[i],x=i.match(/\|ms([a-z]{2})\d{4}$/);if(!x)o.quiet[i]=g.r;else if(q.now[x[1]])o.once[i]={r:g.r,e:g.e,h:goHits(g).map(y=>({at:y.at,t:y.n?q.recT:q.now[x[1]],b:y.n?msN(x[1])+'. '+q.wait:q.calm}))}}return o};
 function nativePlan(){const t=L();return{...goPlan(),w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,bg:+set.wbg||0,v:set.wv,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
   slots:!set.pillsOn?[]:set.slots.map(s=>({s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
@@ -1217,7 +1224,7 @@ function broken(n){const r=document.createRange(),x=n.data,re=/[\p{L}\d:]{2,}[.,
 function fitWords(){const pr=h('i');pr.style.cssText='position:absolute;font-size:100px';document.body.append(pr);const fz=parseFloat(getComputedStyle(pr).fontSize)/100||1;pr.remove();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())if(w.currentNode.data.trim()&&w.currentNode.parentElement.offsetParent)a.push(w.currentNode);
   a.forEach(n=>{let i=0;const e=n.parentElement;while(i++<60&&broken(n)){const z=parseFloat(getComputedStyle(e).fontSize);if(z<=11)break;e.style.fontSize=(z-1)/fz+'px'}})}
 let sig='',rung=LS.get('rung',''),evRung=LS.get('evRung',{});
-function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();
+function tick(){const n=new Date(),c=$('#clk');if(c)c.textContent=hm(n);snap();keepScreen();
   const I=items(),g=key(n)+partOf(n)+I.map(x=>x.k+x.s.id+x.st).join()+evsOn(key(n)).filter(e=>at(key(n),e.tm)>n).length+fillDue()+actSig()+evSoon().map(x=>x.k+x.e.id).join()+msDue().map(z=>z.k+z.id+post(z.k,z.id)+busy(z.k,z.id)+!!goOf(z.k,z.id)).join()+I.map(x=>post(x.k,x.s.id)+''+busy(x.k,x.s.id)+(x.st==='due'&&canGo(x.k,x.s))).join()+(scr==='main'||scr==='nts'?ntOpen().map(n=>n.id+ntDue(n)+wAt(n.at)).join():'');const u=$('#snzB');if(u&&u.up)u.up();
   // Пора: открыть напоминание самому. Каждый повтор — один раз; до отложенного времени не мешать
   const d=I.find(x=>x.st==='due'&&!post(x.k,x.s.id));

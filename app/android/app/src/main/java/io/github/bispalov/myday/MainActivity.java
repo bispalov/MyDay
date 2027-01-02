@@ -11,7 +11,7 @@ import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private long alarmAt;
+    private long alarmAt, holdTill;
     private boolean overLock;
 
     @Override
@@ -59,7 +59,21 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(on); setTurnScreenOn(on); }
         else if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        awake();
+    }
+
+    /** Не гасити екран ще ms мілісекунд: людина пішла по таблетки, відпочиває чи вимірює (keepScreen у index.html). 0 — досить.
+     *  Час спливає і тут, без сторінки: екран не лишиться увімкненим назавжди. */
+    void hold(long ms) {
+        holdTill = ms > 0 ? SystemClock.elapsedRealtime() + Math.min(ms, 30 * 60000L) : 0;
+        awake();
+        if (ms > 0) getWindow().getDecorView().postDelayed(this::awake, Math.min(ms, 30 * 60000L) + 500);
+    }
+
+    /** Екран не гаситься дві хвилини після сигналу і поки діє hold — далі вирішує телефон. */
+    private void awake() {
+        long n = SystemClock.elapsedRealtime();
+        if (n < holdTill || overLock && n - alarmAt < 115000) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
@@ -70,12 +84,9 @@ public class MainActivity extends BridgeActivity {
         if (overLock && SystemClock.elapsedRealtime() - alarmAt > 10000) lock(false);
     }
 
-    /** Екран не гаситься найбільше дві хвилини після сигналу — далі вирішує телефон. */
     @Override
     public void onResume() {
         super.onResume();
-        if (overLock) getWindow().getDecorView().postDelayed(() -> {
-            if (SystemClock.elapsedRealtime() - alarmAt > 115000) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }, 120000);
+        if (overLock) getWindow().getDecorView().postDelayed(this::awake, 120000);
     }
 }
