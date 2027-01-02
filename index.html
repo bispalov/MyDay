@@ -50,6 +50,8 @@ main .sp{flex:1 1 auto}
 .tile .b{flex:1;min-width:0}
 .tile .s,.mut{color:var(--mute);font-size:calc(17px*var(--ts,1))}
 .tile .m{font-size:calc(23px*var(--ts,1));line-height:1.2}
+/* Список вещей: ищут вещь, поэтому главное — её название; место — цветом, как на карточке вещи */
+.tile.wti .s{font-size:calc(25px*var(--ts,1));font-weight:700;line-height:1.15;color:var(--ink)}.tile.wti .m{font-size:calc(20px*var(--ts,1));line-height:1.2;margin-top:3px;color:var(--hit)}.tile.wti .m:empty{display:none}
 .tile.ok{border-color:var(--ok)}.tile.ok .m,.okc{color:var(--ok)}
 .tile.hi{border-color:var(--hi)}.tile.hi .m,.hic{color:var(--hit)}
 .tile.no{border-color:var(--no)}.tile.no .m,.noc{color:var(--no)}
@@ -172,7 +174,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=30,GH='bispalov/MyDay';
+const APP_VERSION=31,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -833,16 +835,16 @@ const WHN=8,whAbc=a=>[...a].sort((x,y)=>x.t.localeCompare(y.t,set.lang)),whS=x=>
   // Место — до первой запятой; «шкаф в спальне слева» — к известному месту. Нет слов — ''
   whP=x=>{const a=x.pl.split(',')[0].trim(),n=nrm(a),p=set.pls.filter(z=>{const k=nrm(plN(z));return k&&(n===k||n.startsWith(k+' '))}).sort((u,v)=>plN(v).length-plN(u).length)[0];return a?p?plN(p):a:''},
   whIs=(x,a)=>a.l?whL(x).includes(a.l):nrm(whP(x))===nrm(a.p||''),
-  whTile=(x,s,b,a)=>{const e=tile('','',s,b,()=>go('whi',{id:x.id,...a})),i=e.querySelector('.i');e.dataset.w=x.id;if(x.ph){i.classList.add('th');i.append(pim('wh.'+x.id))}else i.textContent=x.i;return e};
+  whTile=(x,s,a,del)=>{const e=tile('wti'+(del?' no':''),'',x.t,s,del||(()=>go('whi',{id:x.id,...a}))),i=e.querySelector('.i');e.dataset.w=x.id;if(x.ph){i.classList.add('th');i.append(pim('wh.'+x.id))}else i.textContent=x.i;if(del)e.append(h('span','i','🗑'));return e};
 S.whf=m=>{const t=L(),q=t.wh,G=new Map();head('🔍 '+q.find);sayTxt=q.findS;const l=h('div','wfl',...[...new Set(where.flatMap(whL))].sort((a,b)=>a.localeCompare(b,set.lang)).map(c=>{const b=B('',c,()=>go('whr',{l:c}));b.dataset.l=c;return b}));l.id='whL';
   whAbc(where).forEach(x=>{const p=whP(x),k=nrm(p),o=G.get(k)||{p,n:0};o.n++;G.set(k,o)});const g=h('div','two',...[...G.values()].sort((a,b)=>!a.p-!b.p||b.n-a.n||a.p.localeCompare(b.p,set.lang)).map(o=>{const z=o.p&&plFind(o.p),b=h('button','wfp',h('span','',(o.p?z?plI(z):'📦':'📷')+' '+(o.p?cap(o.p):q.noPl)),h('span','s',q.cnt+' '+o.n),()=>go('whr',{p:o.p}));b.type='button';b.dataset.p=o.p;return b}));g.id='whPl';
   m.append(h('h2','ttl',q.let1),l,h('h2','ttl',q.orPl),g)};
 S.whr=m=>{const t=L(),q=t.wh,A=whAbc(where.filter(x=>whIs(x,arg))),a={b:'whr',ba:arg.l?{l:arg.l}:{p:arg.p}},T=arg.l?f(q.letN,{l:arg.l}):arg.p?cap(arg.p):q.noPl;if(!A.length){go(where.length?'whf':'wh');return}head('🔍 '+q.find);sayTxt=T+'. ';m.append(h('h2','ttl hic',T));
-  A.forEach(x=>{const r=x.pl.split(',').slice(1).join(',').trim(),s=arg.l?whS(x):r?cap(r):'';m.append(arg.l?whTile(x,x.t,s,a):whTile(x,s,x.t,a));sayTxt+=x.t+(s?': '+s:'')+'. '});m.append(h('div','sp'),Object.assign(B('','🔍 '+q.more,()=>go('whf')),{id:'whMore'}))};
+  A.forEach(x=>{const r=x.pl.split(',').slice(1).join(',').trim(),s=arg.l?whS(x):r?cap(r):'';m.append(whTile(x,s,a));sayTxt+=x.t+(s?': '+s:'')+'. '});m.append(h('div','sp'),Object.assign(B('','🔍 '+q.more,()=>go('whf')),{id:'whMore'}))};
 S.wh=m=>{const t=L(),q=t.wh,A=whAbc(where);head('🔑 '+q.t);sayTxt=A.length?'':q.none;if(!A.length)m.append(h('p','ct',q.none));const X=arg.del&&A.length;if(X){m.append(h('h2','ttl',q.delT));sayTxt=q.delT+'. '}
-  const lots=!X&&A.length>WHN,add=(c,s)=>Object.assign(B(c,'➕ '+s,()=>go('whe')),{id:'whAdd'});if(!X){const F=A.filter(x=>x.fav),put=a=>a.forEach(x=>{m.append(whTile(x,x.t,whS(x)));sayTxt+=x.t+': '+whS(x)+'. '});
+  const lots=!X&&A.length>WHN,add=(c,s)=>Object.assign(B(c,'➕ '+s,()=>go('whe')),{id:'whAdd'});if(!X){const F=A.filter(x=>x.fav),put=a=>a.forEach(x=>{m.append(whTile(x,whS(x)));sayTxt+=x.t+': '+whS(x)+'. '});
     if(lots)m.append(h('div','two wf2',Object.assign(B('','🔍 '+q.findB,()=>go('whf')),{id:'whFind'}),add('go',q.addB)));if(F.length)m.append(h('p','hic','⭐ '+q.fav));put(F);if(F.length&&F.length<A.length)m.append(h('p','hic',q.all));put(A.filter(x=>!x.fav))}
-  else A.forEach(x=>{const s=whS(x),b=tile(X?'no':'','',X?s:x.t,X?x.t:s,()=>X?whDel(x,()=>go('wh',where.length?arg:{})):go('whi',{id:x.id})),i=b.querySelector('.i');b.dataset.w=x.id;if(x.ph){i.classList.add('th');i.append(pim('wh.'+x.id))}else i.textContent=x.i;if(X)b.append(h('span','i','🗑'));m.append(b);sayTxt+=x.t+': '+s+'. '});
+  else A.forEach(x=>{m.append(whTile(x,whS(x),{},()=>whDel(x,()=>go('wh',where.length?arg:{}))));sayTxt+=x.t+': '+whS(x)+'. '});
   if(X){m.append(h('div','sp'),Object.assign(B('big go','✓ '+t.done,()=>go('wh')),{id:'whDone'}));return}
   m.append(h('div','sp'));if(!lots)m.append(add('big go',q.add));if(A.length)m.append(Object.assign(B('quiet','🗑 '+q.delB,()=>go('wh',{del:1,b:'wh'})),{id:'whDelB'}))};
 S.whi=m=>{const t=L(),q=t.wh,x=whOf(arg.id);if(!x){go('wh');return}head('🔑 '+q.t);m.append(x.ph?pim('wh.'+x.id,'pic big1',x.t):h('div','ct nti',x.i),h('h2','ttl',x.t));if(x.pl)m.append(h('p','ttl hic txh',x.pl));if(x.st)m.append(sttNote());const w=(x.ck?q.ck:q.at)+' '+wAt(x.ck||x.at);m.append(h('p','ct mut',w),h('div','sp'));sayTxt=x.t+'. '+(x.pl?x.pl+'. ':'')+w+'.';
