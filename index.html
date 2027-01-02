@@ -172,7 +172,7 @@ a{color:var(--hit)}
 <script src="help.js"></script>
 <script>
 'use strict';
-const APP_VERSION=25,GH='bispalov/MyDay';
+const APP_VERSION=26,GH='bispalov/MyDay';
 /* ======================= Мелочи ======================= */
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 function h(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids){if(typeof k==='function')e.addEventListener('click',k);else if(k!=null&&k!==false)e.append(k)}return e}
@@ -182,7 +182,7 @@ const DB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=
   async run(m,f){const d=await this.open();return new Promise((ok,no)=>{const q=f(d.transaction('f',m).objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
   get(k){return this.run('readonly',s=>s.get(k)).catch(()=>null)},set(k,v){return this.run('readwrite',s=>s.put(v,k))},del(k){return this.run('readwrite',s=>s.delete(k)).catch(()=>{})}};
 const defLang=(()=>{const l=(navigator.language||'uk').slice(0,2).toLowerCase();return l==='ru'||l==='en'?l:'uk'})();
-const DEF={lang:defLang,theme:'dark',wbg:'0',wv:'side',txt:'m',lock:true,ready:false,pillsOn:false,src:'box',
+const DEF={lang:defLang,theme:'dark',wbg:'0',wv:'side',wtp:1,txt:'m',lock:true,ready:false,pillsOn:false,src:'box',
   slots:[{id:'m',tm:'08:00',days:[1,1,1,1,1,1,1]},{id:'d',tm:'14:00',days:[0,0,0,0,0,0,0]},{id:'e',tm:'20:00',days:[1,1,1,1,1,1,1]}],
   al:{pic:1,mel:1,voice:0,own:0,vib:1,light:0},rep:3,snP:30,snM:60,rst:5,skp:1,lateOk:0,missNote:'',tour:true,kin:[],men:[],nt:0,wh:0,pp:0,how:{say:1,kb:1,word:1,pic:1},stt:0,deaf:0,wd:[],kbl:'abc',kbs:1,pls:[...Array(9)].map((_,i)=>({id:'p'+i})),hist:{med:365,ms:1095,act:90,nt:365},hcut:'',evs:[],fill:{on:false,day:0,tm:'18:00',done:''},updAuto:true,
   // Дела для «Отметить»: old — через сколько часов проверить ещё раз (0 — не важно), ph — предлагать фото, star — на главном. t — своё название
@@ -281,7 +281,7 @@ async function keepScreen(){const z=keepTill();if(window.NATIVE){if(z!==KS){KS=z
   if(!navigator.wakeLock)return;if(!z){KS=0;if(KL){const l=KL;KL=null;l.release().catch(()=>{})}return}
   if(KS||document.visibilityState!=='visible')return;KS=1;try{const l=await navigator.wakeLock.request('screen');l.addEventListener('release',()=>{if(KL===l){KL=null;KS=0}});if(keepTill())KL=l;else{KS=0;l.release()}}catch(_){KS=0}}
 const goPlan=()=>{const o={quiet:{},once:{}},q=L().ms;for(const i in gos){const g=gos[i],x=i.match(/\|ms([a-z]{2})\d{4}$/);if(!x)o.quiet[i]=g.r;else if(q.now[x[1]])o.once[i]={r:g.r,e:g.e,h:goHits(g).map(y=>({at:y.at,t:y.n?q.recT:q.now[x[1]],b:y.n?msN(x[1])+'. '+q.wait:q.calm}))}}return o};
-function nativePlan(){const t=L();return{...goPlan(),w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,bg:+set.wbg||0,v:set.wv,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
+function nativePlan(){const t=L();return{...goPlan(),w:{...t.wg.p,ask:set.src==='box'?t.wg.p.ask:t.wg.askN,lang:set.lang,th:set.theme,bg:+set.wbg||0,v:set.wv,tp:set.wtp?1:0,wd:t.wd.map(cap),mo:t.mon,askTo:set.askTo||0,left:wLeft()},rep:set.rep,gap:10,ask:askAfter(),al:set.al,lang:VOICE[set.lang],ch:t.s_c,mute:t.close,
   slots:!set.pillsOn?[]:set.slots.map(s=>({s0:s.since||0,id:s.id,tm:s.tm,days:s.days,since:Math.max(s.since||0,set.askTo?set.askTo+1:0),t:f(t.time,{p:sPillsL(s)}),
     b:t.wd.map((w,i)=>set.src==='box'?t.open+' '+cap(w)+', '+sName(s):(s.note||t.first)),at:f(t.askT,{p:sPills(s)}),ab:set.src==='box'?t.askBox.replace(/:$/,''):t.askQ})),
   evs:set.evs.filter(e=>e.al).map(e=>({id:e.id,tm:e.tm,al:e.al,date:e.date||'',days:e.days,t:f(t.tk.soon,{n:e.t})+', '+tmS(e.tm),b:e.tk?t.tk.t+': '+takeOf([e]).map(thName).join(', '):''})).concat(msOn().flatMap(x=>x.tms.map(tm=>({n:msN(x.id),ic:t.wg.ic[x.id],s0:x.since||0,id:msId(x,tm),tm,al:0,date:'',days:x.days,t:t.ms.time[x.id],b:msRest(x.id)}))),ntOpen().filter(n=>n.sig).map(n=>{const d=new Date(n.sig);return{id:n.id,tm:pad(d.getHours())+':'+pad(d.getMinutes()),al:0,date:key(d),days:[0,0,0,0,0,0,0],t:t.nt.t+': '+ntLow(n),b:n.tx?'':n.ph?t.how.look:set.deaf?t.how.open:t.nt.tap}})),
@@ -1091,6 +1091,7 @@ S.s_w=m=>{const t=L(),w=t.wg;head(t.s_w,{win:1});m.append(h('div','card',h('p','
     V=h('div');V.id='wVar';V.style.cssText='display:flex;flex-direction:column;gap:12px';
   Object.entries(w.v).forEach(([v,x])=>{const on=set.wv===v,b=h('button','wpc'+(on?' sel':''),h('span','hic',(on?'✓ ':'')+x),h('div','wpw',pv(v)),()=>{set.wv=v;save();render()});b.type='button';b.dataset.v=v;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',x);V.append(b)});
   m.append(h('p','hic',w.vT),V,h('p','note',w.vN));
+  m.append(h('p','hic',w.tpH),Object.assign(opt('👆',w.tpT,w.tpN,!!set.wtp,()=>{set.wtp=set.wtp?0:1;save();render()}),{id:'wTap'}));
   m.append(h('p','hic',w.bgT),Object.assign(seg(Object.entries(w.bgS),set.wbg,k=>{set.wbg=k;save()}),{id:'wBg'}),h('p','note',w.bgN));
   if(WDG.n)m.append(h('p','ct okc','✓ '+w.has));else if(WDG.can!==false)m.append(Object.assign(B('big go','➕ '+w.add,()=>wdg(true)),{id:'wAdd'}));
   m.append(h('p','hic',w.manT),h('p','',w.man),h('p','note',w.size),h('p','note',w.warn))};
@@ -1131,7 +1132,7 @@ function backupParse(txt){const o=JSON.parse(txt),q=o.set;if(o.app!=='myday'||!q
   const al={};for(const k in DEF.al)al[k]=q.al&&q.al[k]?1:0;if(!files.voice)al.own=0;const F=q.fill||{};
   // дела и списки; в копии до версии 3 их нет — берём обычные
   const items1=(v,d,n,more)=>{if(!Array.isArray(v))return JSON.parse(JSON.stringify(d));const u={};return arr(v).filter(a=>ID.test(a.id)&&!u[a.id]&&(u[a.id]=1)&&(str(a.t,40)||L().logK[a.id]||L().mk.lists[a.id])).slice(0,n).map(a=>({id:a.id,i:str(a.i,8)||'⭐',...(str(a.t,40)?{t:str(a.t,40)}:{}),on:a.on?1:0,star:a.star?1:0,...more(a)}))};
-  const set1={...DEF,lang:one(q.lang,['uk','ru','en'],set.lang),theme:one(q.theme,['dark','light','auto'],'dark'),wbg:one(q.wbg,['0','30','60','100'],'0'),wv:one(q.wv,['side','big'],'side'),txt:one(q.txt,['m','l','xl'],'m'),lock:q.lock!==false,ready:true,pillsOn:!!q.pillsOn,src:one(q.src,['box','packs','photo'],'box'),slots:S1,al,
+  const set1={...DEF,lang:one(q.lang,['uk','ru','en'],set.lang),theme:one(q.theme,['dark','light','auto'],'dark'),wbg:one(q.wbg,['0','30','60','100'],'0'),wv:one(q.wv,['side','big'],'side'),wtp:q.wtp===0?0:1,txt:one(q.txt,['m','l','xl'],'m'),lock:q.lock!==false,ready:true,pillsOn:!!q.pillsOn,src:one(q.src,['box','packs','photo'],'box'),slots:S1,al,
     rep:one(q.rep,[1,3,6],3),snP:one(q.snP,[0,30,60,120],30),snM:one(q.snM,[0,30,60,120],60),rst:one(q.rst,[0,3,5],5),skp:q.skp===0?0:1,lateOk:one(q.lateOk,[0,60,120,180],0),missNote:str(q.missNote,400),tour:q.tour!==false,updAuto:q.updAuto!==false,
     acts:items1(q.acts,DEF.acts,60,a=>({old:one(a.old,[0,1,3,12],0),ph:a.ph?1:0})),lists:[],uid:str(q.uid,40),
     kin:arr(q.kin).slice(0,4).map(x=>({n:str(x.n,30),p:str(x.p,30)})).filter(x=>x.p),

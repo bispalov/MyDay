@@ -123,6 +123,10 @@ const setup = m => `(()=>{const n=new Date(Date.now()+${m}*60000);log={};snz={};
   ws.close(); sh('wm size 720x1600'); sh('wm density 320'); W[0] = 720; W[1] = 1600; await wait(6000); sh('am start -n ' + PK + '/.MainActivity'); await wait(6000); await connect();
   x = await phone('side'); shot(1); const s1 = box(x, 'w_time'), r1 = box(x, 'w_root'); x = await phone('big'); shot(2); const b1 = box(x, 'b_time');
   log(hgt(b1) > hgt(s1) && !!find(x, /^\d+:\d\d Таблетки$/), 'large time is larger, pills stay', [s1, b1, r1, texts(x)]); log(rows(x) >= 2, 'large time leaves room for two lines');
+  // дотик: година — «Годинник», дата — «Календар», решта — застосунок; вимкнено — усюди застосунок
+  const hit = async (id, n) => { const q = box(await home(), id); tap(q && { x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2 }); await wait(4000); const t = top().trim().slice(0, 170); return [t, n.test(t)] };
+  for (const v of ['side', 'big']) { await phone(v); const p = v === 'big' ? 'b_' : 'w_'; for (const [id, re] of [['time', /clock/i], ['dbox', /calendar/i]]) { const r = await hit(p + id, re); log(r[1], v + ': ' + id + ' opens the phone app', r[0]) } }
+  { const r = await hit('w_list', new RegExp(PK)); log(r[1], 'a line opens the app', r[0]); await ev('set.wtp=0;save()'); await wait(1500); for (const id of ['b_time', 'b_dbox']) { const r = await hit(id, new RegExp(PK)); log(r[1], id + ' opens the app when off', r[0]) } await ev('set.wtp=1;save()'); await wait(1500) }
   const pull = async (x0, y0, x1, y1) => { const r = box(ui(), 'w_root'); sh(`input swipe ${r[0] + 60} ${r[1] + 30} ${r[0] + 60} ${r[1] + 30} 1500`); await wait(1500); sh(`input swipe ${x0(r)} ${y0(r)} ${x1(r)} ${y1(r)} 1500`); await wait(2000); return home() };
   const mid = r => (r[0] + r[2]) >> 1, low = r => (r[1] + r[3]) >> 1;
   x = await pull(mid, r => r[3] + 8, mid, r => r[3] + 420); shot(3); const r2 = box(x, 'w_root'); log(hgt(r2) <= hgt(r1) || rows(x) >= 2, 'taller: more lines', [r1, r2, box(x, 'b_time'), texts(x)]);

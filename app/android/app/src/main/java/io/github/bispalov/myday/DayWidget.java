@@ -7,9 +7,12 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.AlarmClock;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.view.View;
@@ -22,7 +25,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Віджет головного екрана: день, година, невідмічені таблетки й вимірювання. Дотик лише відкриває застосунок — відмітити звідси не можна (випадковий дотик).
+ * Віджет головного екрана: день, година, невідмічені таблетки й вимірювання. Дотик до години відкриває «Годинник» телефона, до дати — «Календар» (set.wtp),
+ * деінде — застосунок; відмітити звідси не можна (випадковий дотик).
  * Малюється з того самого плану, що й нагадування; оновлюється після кожної відмітки (Reminders.schedule) і в мить, коли вигляд має змінитися.
  */
 public class DayWidget extends AppWidgetProvider {
@@ -47,7 +51,11 @@ public class DayWidget extends AppWidgetProvider {
             JSONObject plan = Reminders.plan(c);
             WidgetState v = WidgetState.of(plan, new JSONArray(Reminders.prefs(c).getString("done", "[]")), new JSONObject(Reminders.prefs(c).getString("snooze", "{}")), now);
             AppWidgetManager m = AppWidgetManager.getInstance(c);
-            for (int id : ids) m.updateAppWidget(id, view(c, plan.optJSONObject("w"), v, now, m.getAppWidgetOptions(id)));
+            JSONObject w = plan.optJSONObject("w");
+            boolean sys = w != null && w.optInt("tp", 0) == 1;
+            PendingIntent[] tap = { system(c, 40, sys ? new Intent(AlarmClock.ACTION_SHOW_ALARMS) : null),
+                system(c, 41, sys ? new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR) : null) };
+            for (int id : ids) m.updateAppWidget(id, view(c, w, v, now, m.getAppWidgetOptions(id), tap));
             if (v.change == Long.MAX_VALUE) { am.cancel(pi); return; }
             // без пробудження телефона: на погаслому екрані віджета не видно
             try { if (Reminders.exact(c)) { am.setExact(AlarmManager.RTC, v.change + 500, pi); return; } } catch (SecurityException ignored) { }
@@ -61,6 +69,20 @@ public class DayWidget extends AppWidgetProvider {
         Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (r != null) i.putExtra("md_open", true).putExtra("kind", r.kind).putExtra("date", r.date).putExtra("id", r.id);
         return PendingIntent.getActivity(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Застосунок телефона, що вміє what: відкриваємо його як із значка. Є кілька — системний; немає жодного — «Мій день». */
+    private static PendingIntent system(Context c, int rc, Intent what) {
+        Intent go = null;
+        boolean sys = false;
+        if (what != null) for (ResolveInfo r : c.getPackageManager().queryIntentActivities(what, 0)) {
+            boolean own = (r.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (go != null && (sys || !own)) continue;
+            Intent i = c.getPackageManager().getLaunchIntentForPackage(r.activityInfo.packageName);
+            if (i != null) { go = i; sys = own; }
+        }
+        if (go == null) return open(c, 31, null);
+        return PendingIntent.getActivity(c, rc, go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static float rows(WidgetState st, int n, float z) {
@@ -101,21 +123,21 @@ public class DayWidget extends AppWidgetProvider {
 
     private static final int[] HEIGHTS = { 60, 92, 124, 138, 160, 182, 205, 228, 250, 275, 300, 340, 385, 430 };
 
-    private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o) {
+    private static RemoteViews view(Context c, JSONObject w, WidgetState st, long now, Bundle o, PendingIntent[] tap) {
         boolean side = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int wid = o == null ? 0 : o.getInt(side ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
         if (wid <= 0) wid = 250;
         if (Build.VERSION.SDK_INT >= 31) {   // готуємо вигляд для різних висот, головний екран сам бере той, що вміщується
             Map<SizeF, RemoteViews> all = new HashMap<>();
-            for (int x : HEIGHTS) all.put(new SizeF(100, x), draw(c, w, st, now, x, wid));
+            for (int x : HEIGHTS) all.put(new SizeF(100, x), draw(c, w, st, now, x, wid, tap));
             return new RemoteViews(all);
         }
         String land = side ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT;
         int hgt = o == null ? 0 : o.getInt(land, 0);
-        return draw(c, w, st, now, hgt > 0 ? hgt : 130, wid);
+        return draw(c, w, st, now, hgt > 0 ? hgt : 130, wid, tap);
     }
 
-    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, int hgt, int wid) {
+    private static RemoteViews draw(Context c, JSONObject w, WidgetState st, long now, int hgt, int wid, PendingIntent[] tap) {
         Configuration cf = c.getResources().getConfiguration();
         String th = w == null ? "dark" : w.optString("th", "dark");
         boolean light = "light".equals(th) || "auto".equals(th) && (cf.uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES;
@@ -130,6 +152,11 @@ public class DayWidget extends AppWidgetProvider {
         v.setImageViewResource(R.id.w_bg, light ? R.drawable.widget_light : R.drawable.widget_dark);
         v.setInt(R.id.w_bg, "setImageAlpha", 255 * (100 - bg) / 100);
         v.setOnClickPendingIntent(R.id.w_root, open(c, 31, null));
+        // завжди задаємо явно: головний екран перевикористовує старий вигляд разом із його дотиками
+        v.setOnClickPendingIntent(R.id.w_time, tap[0]);
+        v.setOnClickPendingIntent(R.id.b_time, tap[0]);
+        v.setOnClickPendingIntent(R.id.w_dbox, tap[1]);
+        v.setOnClickPendingIntent(R.id.b_dbox, tap[1]);
         v.removeAllViews(R.id.w_list);
         // Розміри в dp, помножені на шрифт телефона (не більше 1,3): так відомо, скільки рядків уміститься
         float z = Math.max(1f, Math.min(1.3f, cf.fontScale));
