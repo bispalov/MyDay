@@ -315,6 +315,18 @@ const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00
   p=await open(D+'10:20:00'+TZ,{...SET,...MEM.set},{log:OKM});for(const s of ['nhow','nrec','kb','nwd','note','wh','pp','s_pp','s_how']){ok(await p.evaluate(s=>{go('s_t');lesson(s);return !!TOUR&&TOUR.st.length===TOURS[s].length&&!RC},s),'урок '+s);await p.evaluate(()=>tourEnd())}
   await p.evaluate(()=>{go('s_t');lesson('note');tourEnd()});await p.click('#nDone');ok(await scr(p)==='s_t'&&await p.evaluate(()=>notes.length===0),'пример не меняет записи');await p.context().close();
   };
+  /* ---- Таблетки: включить и выключить ---- */
+  const pillSw=async()=>{let p,x;const st_=p=>p.evaluate(()=>items().map(i=>i.s.id+':'+i.st).join());
+  p=await open(D+'14:10:00'+TZ,SET,{log:{'2026-12-31':{m:{s:'ok',at:+new Date(D+'08:02:00'+TZ)}}}});const s0=await p.evaluate(()=>JSON.stringify(set.slots)),i0=await st_(p);ok(/d:due/.test(i0),'приём ждёт: '+i0);
+  await p.evaluate(()=>{go('set');setG='med';render()});ok(/8:00, 14:00, 20:00/.test(await p.innerText('[data-k=s_p]'))&&!!await p.$('[data-k=s_m]'),'в списке — время');await p.click('[data-k=s_p]');await p.screenshot({path:OUT+'/pillsw.png'});
+  await p.click('#pOnB');await p.screenshot({path:OUT+'/pillsw2.png'});ok(await p.evaluate(()=>set.pillsOn)&&/Больше не напоминать/.test(await p.innerText('#modal')),'выключить — только после вопроса');await p.click('#pKeep');ok(await p.evaluate(()=>set.pillsOn),'оставили');
+  await p.click('#pOnB');await p.click('#pOffB');ok(!await p.evaluate(()=>set.pillsOn)&&!await p.$('.grid')&&!await p.$('#pDone')&&await p.evaluate(()=>JSON.stringify(set.slots))===s0,'выключено, расписание цело');await p.screenshot({path:OUT+'/pillsw3.png'});
+  await p.evaluate(()=>{go('set');setG='med';render()});ok(/Выключено/.test(await p.innerText('[data-k=s_p]'))&&!await p.$('[data-k=s_m]'),'в списке — выключено');
+  await p.evaluate(()=>go('main'));ok(!/аблет/.test(await tx(p))&&await st_(p)==='','на главном таблеток нет');await p.evaluate(()=>openSlot('2026-12-31','d'));ok(await scr(p)==='main','старое уведомление — на главный');
+  ok(await p.evaluate(()=>plan('2026-12-31').map(s=>s.id).join()+'|'+log['2026-12-31']._p.map(s=>s.id).join()+'|'+nativePlan().slots.length)==='m|m,d|0','история дня цела, будущих приёмов в ней нет');
+  await p.evaluate(()=>{go('s_p')});await p.click('#pOnB');ok(await st_(p)===i0,'включили в тот же день — приём не потерян');
+  await p.evaluate(()=>{pillsTurn(0);set.pOff=Date.now()-3*864e5;pillsTurn(1)});x=await st_(p);ok(!/d:/.test(x)&&/m:ok/.test(x)&&/e:wait/.test(x),'включили через дни — прошедшее не спрашиваем: '+x);
+  await p.evaluate(()=>{set.slots.forEach(s=>s.days=[0,0,0,0,0,0,0]);go('s_p')});ok(/Не выбрано ни одного дня/.test(await tx(p)),'нет дней — сказано');await p.context().close()};
   /* ---- Чем записывать: клавиатура, слова, фото ---- */
   const memo3=async()=>{let p,x;const sg=p=>p.$$eval('#kbS button',a=>a.filter(b=>b.style.visibility!=='hidden').map(b=>b.textContent)),ty=(p,s)=>p.evaluate(s=>[...s].forEach(kbKey),s);
   p=await open(D+'10:20:00'+TZ,{...SET,nt:1,wh:1,pp:1,men:MEM.set.men},{log:OKM});await p.click('#ntB');ok(await scr(p)==='nhow'&&await p.$$eval('#nHow button',a=>a.length)===4,'четыре способа');await p.screenshot({path:OUT+'/nhow.png'});
@@ -385,7 +397,7 @@ const SET={lang:'ru',tour:false,ready:true,pillsOn:true,slots:[{id:'m',tm:'08:00
     await p.context().close()})));
   ok(!bad.length,'вёрстка 240–390, 3 языка, размер текста 1 и 1,3: '+bad.length+'\n  '+bad.slice(0,40).join('\n  '));
   };
-  await Promise.all([main,first,backup,tour,marks,take,back,meas,meas2,going,memo,memo2,memo3,places,photo,hist,layout].filter(f=>!process.argv[2]||process.argv.includes(f.name)).map(f=>f()));
+  await Promise.all([main,first,backup,tour,marks,take,back,meas,meas2,going,memo,memo2,memo3,pillSw,places,photo,hist,layout].filter(f=>!process.argv[2]||process.argv.includes(f.name)).map(f=>f()));
   ok(!errs.length,'нет ошибок JS '+[...new Set(errs)].join('; '));
   // состав файлов и версии
   const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),v=R('index.html').match(/APP_VERSION=(\d+)/)[1];ok(R('sw.js').includes("'myday-v"+v+"'")&&R('CHANGELOG.md').includes('## v'+v+'\n'),'версии совпадают: v'+v);
